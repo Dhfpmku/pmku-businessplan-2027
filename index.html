@@ -6,7 +6,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>V20 · V19 • V15 REALTIME · Business Plan Politeknik METrO Kuantan (PMKu) 2027</title>
+  <title>V23 · EDITOR/PIC · Business Plan Politeknik METrO Kuantan (PMKu) 2027</title>
 
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -212,8 +212,24 @@
 @media print{.v14-page{min-height:0}.v14-footer{bottom:.45rem}}
 </style>
 
+
+<style id="v23-editor-print-style">
+  body.pic-mode button[onclick^="openMetaEditModal"], body.pic-mode button[onclick^="deleteActivityItem"] { display:none !important; }
+  body.editor-mode .v23-editor-badge { background:#D4AF37;color:#002855; }
+  body.pic-mode .v23-editor-badge { background:#0f766e;color:#fff; }
+  .v23-mode-note{font-size:10px;line-height:1.25}
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    html,body{background:#fff!important;width:100%!important;}
+    .book-sheet,.v14-page{break-after:page;page-break-after:always;break-inside:avoid-page;box-shadow:none!important;border:0!important;margin:0!important;width:100%!important;max-width:none!important;min-height:190mm!important;}
+    .activity-card{break-inside:avoid-page;page-break-inside:avoid;}
+    table{table-layout:fixed!important;width:100%!important;}
+    th,td{overflow-wrap:anywhere;word-break:normal;}
+  }
+</style>
 </head>
 <!-- PMKu Business Plan 2027 Dashboard V18: GitHub realtime smart parser + matrix merge -->
+<!-- V23: Editor/PIC mode + print-safe A4 landscape + Canva-friendly editable PPTX -->
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP STICKY CORPORATE TOOLBAR & EXPORT BAR (Hidden on Print) -->
@@ -238,6 +254,9 @@
 
         <!-- Export Buttons & Quick Actions -->
         <div class="flex flex-wrap items-center gap-2">
+          <button id="v23ModeButton" onclick="toggleV23Mode()" title="Tukar antara mod PIC dan Editor BP" class="v23-editor-badge px-3 py-2 rounded-lg text-xs font-extrabold flex items-center gap-1.5 shadow transition cursor-pointer"><i class="fa-solid fa-user-shield"></i><span id="v23ModeLabel">MOD PIC</span></button>
+          <span class="v23-mode-note text-slate-300 hidden 2xl:inline">PIC: aktiviti sahaja<br>Editor: struktur buku</span>
+
           <span class="text-xs font-semibold text-amber-200 mr-1 hidden xl:inline">
             <i class="fa-solid fa-file-export mr-1"></i>Eksport Buku:
           </span>
@@ -5303,6 +5322,7 @@
     }
 
     function deleteActivityItem(idx) {
+      if (!window.v23IsEditor) { if (typeof showToast === "function") showToast("Mod PIC Aktif", "Padam aktiviti hanya dibenarkan dalam Mod Editor BP."); return; }
       const row = findRowById(currentEditingRowId);
       if (!row || !row.activities) return;
       row.activities.splice(idx, 1);
@@ -5410,116 +5430,82 @@
     // 3. EXPORT PPTX (Corporate Presentation Slides via PptxGenJS)
     function exportPPTX() {
       try {
-        if (typeof PptxGenJS === "undefined") {
-          showToast("Ralat Pustaka", "Pustaka PowerPoint sedang dimuatkan.");
-          return;
-        }
+        if (typeof PptxGenJS === "undefined") { showToast("Ralat Pustaka", "PptxGenJS belum selesai dimuatkan. Cuba semula selepas beberapa saat."); return; }
         const pptx = new PptxGenJS();
         pptx.layout = "LAYOUT_WIDE";
         pptx.author = "Politeknik METrO Kuantan";
-        pptx.title = "Business Plan PMKu 2027";
-
-        // Slide 1: Cover Slide
-        const s1 = pptx.addSlide();
-        s1.background = { color: "002855" };
-        s1.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: "100%", h: 0.18, fill: { color: "D4AF37" } });
-        s1.addText("KEMENTERIAN PENDIDIKAN TINGGI\nPOLITEKNIK METrO KUANTAN (PMKu)", {
-          x: 0.8, y: 0.9, w: 11.7, h: 1.0, fontSize: 16, bold: true, color: "D4AF37", align: "center"
+        pptx.subject = "Business Plan PMKu 2027";
+        pptx.title = "Business Plan Politeknik METrO Kuantan 2027";
+        pptx.company = "Politeknik METrO Kuantan";
+        pptx.lang = "ms-MY";
+        pptx.theme = { headFontFace: "Aptos Display", bodyFontFace: "Aptos", lang: "ms-MY" };
+        pptx.defineLayout({ name:"PMKU_WIDE", width:13.333, height:7.5 });
+        pptx.layout = "PMKU_WIDE";
+        pptx.defineSlideMaster({
+          title:"PMKU_MASTER",
+          background:{color:"F4F7FB"},
+          objects:[
+            {rect:{x:0,y:0,w:13.333,h:0.16,fill:{color:"D4AF37"},line:{color:"D4AF37"}}},
+            {rect:{x:0,y:0.16,w:13.333,h:0.68,fill:{color:"002855"},line:{color:"002855"}}},
+            {text:{text:"BUSINESS PLAN PMKu 2027",options:{x:0.45,y:0.31,w:7.2,h:0.28,fontFace:"Aptos Display",fontSize:14,bold:true,color:"FFFFFF",margin:0}}},
+            {text:{text:"Politeknik METrO Kuantan",options:{x:9.5,y:0.34,w:3.35,h:0.22,fontSize:9,color:"D8E6F5",align:"right",margin:0}}},
+            {line:{x:0.45,y:7.12,w:12.4,h:0,line:{color:"CBD5E1",width:0.8}}},
+            {text:{text:"Dokumen boleh disunting dalam Microsoft PowerPoint atau diimport ke Canva",options:{x:0.45,y:7.19,w:8.5,h:0.18,fontSize:7.5,color:"64748B",margin:0}}}
+          ],
+          slideNumber:{x:12.2,y:7.16,w:0.55,h:0.2,color:"64748B",fontSize:8,align:"right"}
         });
-        s1.addText("BUSINESS PLAN\nPOLITEKNIK METrO KUANTAN 2027", {
-          x: 0.8, y: 2.2, w: 11.7, h: 2.0, fontSize: 36, bold: true, color: "FFFFFF", align: "center"
-        });
-        s1.addText("KPI 1–19  •  ILTIZAM  •  INISIATIF  •  PIC  •  TAKWIM  •  PEMANTAUAN", {
-          x: 1.5, y: 4.5, w: 10.3, h: 0.6, fontSize: 14, bold: true, color: "F6E7B4", align: "center"
-        });
+        const C={navy:"002855",gold:"D4AF37",red:"B91C1C",blue:"0B63A5",green:"047857",ink:"172033",muted:"64748B",line:"CBD5E1",white:"FFFFFF",pale:"F4F7FB"};
+        const clean=v=>String(v??'').replace(/\s+/g,' ').trim();
+        const addTitle=(slide,title,sub='')=>{ slide.addText(clean(title),{x:0.48,y:1.02,w:12.35,h:0.36,fontFace:"Aptos Display",fontSize:20,bold:true,color:C.navy,margin:0,breakLine:false,fit:'shrink'}); if(sub) slide.addText(clean(sub),{x:0.5,y:1.43,w:12.25,h:0.25,fontSize:9.5,color:C.muted,margin:0,fit:'shrink'}); };
+        const addTag=(slide,text,x,y,w,color=C.navy)=>slide.addText(clean(text)||'-',{x,y,w,h:0.26,fontSize:8,bold:true,color:C.white,fill:{color},margin:0.05,align:'center',valign:'mid',fit:'shrink'});
+        const addField=(slide,label,value,x,y,w,h)=>{ slide.addText(label,{x,y,w,h:0.18,fontSize:7.5,bold:true,color:C.muted,margin:0}); slide.addText(clean(value)||'-',{x,y:y+0.2,w,h:h-0.2,fontSize:9.5,color:C.ink,margin:0.04,breakLine:false,fit:'shrink',valign:'top'}); };
+        const addActivityCard=(slide,act,x,y,w,h)=>{
+          slide.addShape(pptx.ShapeType.roundRect,{x,y,w,h,rectRadius:0.05,fill:{color:C.white},line:{color:"B8C6D9",width:0.8},shadow:{type:'outer',color:'D9E1EA',opacity:0.22,blur:1,angle:45,distance:0.5}});
+          slide.addShape(pptx.ShapeType.rect,{x,y,w:0.08,h,fill:{color:C.navy},line:{color:C.navy}});
+          addTag(slide,act.kpi||'KPI',x+0.18,y+0.14,1.05,C.navy); addTag(slide,act.iltizam||'ILTIZAM',x+w-1.45,y+0.14,1.25,C.gold);
+          slide.addText(clean(act.name)||'Aktiviti tanpa nama',{x:x+0.18,y:y+0.52,w:w-0.36,h:0.48,fontSize:11,bold:true,color:C.ink,margin:0,fit:'shrink',valign:'mid'});
+          addField(slide,'SASARAN',act.target,x+0.18,y+1.06,w-0.36,0.55);
+          addField(slide,'TARIKH / BULAN',act.date,x+0.18,y+1.63,w-0.36,0.48);
+          addField(slide,'PENCAPAIAN / STATUS',act.achievement,x+0.18,y+2.12,w-0.36,Math.max(0.55,h-2.27));
+        };
 
-        // Slide 2: Kata Alu-Aluan Pengarah
-        const s2 = pptx.addSlide();
-        s2.addText("KATA ALU-ALUAN PENGARAH PMKu", { x: 0.6, y: 0.4, w: 12, h: 0.6, fontSize: 22, bold: true, color: "002855" });
-        s2.addShape(pptx.ShapeType.rect, { x: 0.6, y: 1.0, w: 12.1, h: 0.05, fill: { color: "D4AF37" } });
-        s2.addText(
-          "Ts. Mohd Syafarim bin Md Ishak\nPengarah, Politeknik METrO Kuantan\n\n" +
-          "Dokumen Business Plan PMKu 2027 menterjemahkan iltizam konkrit warga PMKu yang dijajarkan selari dengan Rancangan Malaysia (RMK), Dasar TVET Negara 2030 (MTVET), Rancangan Pendidikan Tinggi Malaysia (RPTM), serta Pemetaan Strategik PSPKK.\n\n" +
-          "Penerbitan pelan ini memetakan sasaran KPI 1 hingga KPI 19 merangkumi aspek kebolehpasaran graduan, pemerkasaan modal insan, inovasi RDICE, kolaborasi industri, serta pembelajaran sepanjang hayat (PSH).",
-          { x: 0.6, y: 1.3, w: 12.0, h: 5.2, fontSize: 14, color: "1E293B", valign: "top" }
-        );
+        let cover=pptx.addSlide(); cover.background={color:C.navy};
+        cover.addShape(pptx.ShapeType.rect,{x:0,y:0,w:13.333,h:0.18,fill:{color:C.gold},line:{color:C.gold}});
+        cover.addText("BUSINESS PLAN",{x:0.8,y:1.2,w:11.7,h:0.6,fontSize:32,bold:true,color:C.gold,align:'center',margin:0});
+        cover.addText("POLITEKNIK METrO KUANTAN",{x:0.8,y:2.0,w:11.7,h:0.55,fontSize:25,bold:true,color:C.white,align:'center',margin:0});
+        cover.addText("2027",{x:0.8,y:2.75,w:11.7,h:1.0,fontSize:54,bold:true,color:C.white,align:'center',margin:0});
+        cover.addShape(pptx.ShapeType.line,{x:3.15,y:4.08,w:7.0,h:0,line:{color:C.gold,width:2}});
+        cover.addText("Versi editorial untuk semakan, Canva dan percetakan buku",{x:1.1,y:4.35,w:11.1,h:0.4,fontSize:14,color:"D8E6F5",align:'center',margin:0});
+        cover.addText("Dijana daripada data semasa dashboard",{x:1,y:6.55,w:11.3,h:0.22,fontSize:9,color:"AFC7DF",align:'center',margin:0});
 
-        // Slide 3: Ringkasan KPI 1-19
-        const s3 = pptx.addSlide();
-        s3.addText("RINGKASAN SASARAN KPI 2027 (KPI 1 – KPI 19)", { x: 0.5, y: 0.3, w: 12.3, h: 0.5, fontSize: 20, bold: true, color: "002855" });
-        const kpiTableRows = [
-          [{ text: "KPI", options: { bold: true, fill: "002855", color: "FFFFFF" } },
-           { text: "Sasaran 2027", options: { bold: true, fill: "002855", color: "FFFFFF" } },
-           { text: "Petunjuk Ringkas", options: { bold: true, fill: "002855", color: "FFFFFF" } }],
-          ...KPI_SUMMARY_DATA.slice(0, 10).map(k => [k.kpi, k.target, k.desc])
-        ];
-        s3.addTable(kpiTableRows, { x: 0.5, y: 0.9, w: 12.3, fontSize: 9.5, border: { pt: 0.5, color: "CBD5E1" } });
+        const data = Array.isArray(window.terasData) ? window.terasData : [];
+        data.forEach((teras,ti)=>{
+          let intro=pptx.addSlide("PMKU_MASTER"); addTitle(intro,teras.title||('Teras '+(ti+1)),teras.subtitle||'Matriks pelaksanaan, KPI, PIC, ILTIZAM dan takwim aktiviti');
+          const rows=[]; (teras.sections||[]).forEach(sec=>(sec.rows||[]).forEach(row=>rows.push({sec,row})));
+          const totals=rows.reduce((n,x)=>n+(x.row.activities||[]).length,0);
+          intro.addShape(pptx.ShapeType.roundRect,{x:0.55,y:2.0,w:3.8,h:2.2,fill:{color:C.navy},line:{color:C.navy},radius:0.06});
+          intro.addText(String(rows.length),{x:0.8,y:2.25,w:3.3,h:0.8,fontSize:38,bold:true,color:C.gold,align:'center',margin:0}); intro.addText("BARIS PELAKSANAAN",{x:0.8,y:3.25,w:3.3,h:0.3,fontSize:11,bold:true,color:C.white,align:'center',margin:0});
+          intro.addShape(pptx.ShapeType.roundRect,{x:4.75,y:2.0,w:3.8,h:2.2,fill:{color:"0B63A5"},line:{color:"0B63A5"}}); intro.addText(String(totals),{x:5,y:2.25,w:3.3,h:0.8,fontSize:38,bold:true,color:C.white,align:'center',margin:0}); intro.addText("PROGRAM / AKTIVITI",{x:5,y:3.25,w:3.3,h:0.3,fontSize:11,bold:true,color:C.white,align:'center',margin:0});
+          intro.addShape(pptx.ShapeType.roundRect,{x:8.95,y:2.0,w:3.8,h:2.2,fill:{color:C.gold},line:{color:C.gold}}); intro.addText(String((teras.sections||[]).length),{x:9.2,y:2.25,w:3.3,h:0.8,fontSize:38,bold:true,color:C.navy,align:'center',margin:0}); intro.addText("OBJEKTIF / SEKSYEN",{x:9.2,y:3.25,w:3.3,h:0.3,fontSize:11,bold:true,color:C.navy,align:'center',margin:0});
 
-        const s3b = pptx.addSlide();
-        s3b.addText("RINGKASAN SASARAN KPI 2027 (SAMBUNGAN KPI 11 – KPI 19)", { x: 0.5, y: 0.3, w: 12.3, h: 0.5, fontSize: 20, bold: true, color: "002855" });
-        const kpiTableRows2 = [
-          [{ text: "KPI", options: { bold: true, fill: "002855", color: "FFFFFF" } },
-           { text: "Sasaran 2027", options: { bold: true, fill: "002855", color: "FFFFFF" } },
-           { text: "Petunjuk Ringkas", options: { bold: true, fill: "002855", color: "FFFFFF" } }],
-          ...KPI_SUMMARY_DATA.slice(10).map(k => [k.kpi, k.target, k.desc])
-        ];
-        s3b.addTable(kpiTableRows2, { x: 0.5, y: 0.9, w: 12.3, fontSize: 9.5, border: { pt: 0.5, color: "CBD5E1" } });
-
-        // Slides for Teras 1 - 6
-        terasData.forEach(t => {
-          const st = pptx.addSlide();
-          st.addText(`${t.code}: ${t.title}`, { x: 0.5, y: 0.3, w: 12.3, h: 0.5, fontSize: 18, bold: true, color: "002855" });
-          st.addText(`${t.scope} | ${t.focus}`, { x: 0.5, y: 0.8, w: 12.3, h: 0.35, fontSize: 10.5, color: "B91C1C", bold: true });
-
-          const rowsForSlide = [
-            [
-              { text: "Inisiatif", options: { bold: true, fill: "002855", color: "FFFFFF" } },
-              { text: "PIC", options: { bold: true, fill: "002855", color: "FFFFFF" } },
-              { text: "KPI & Iltizam", options: { bold: true, fill: "002855", color: "FFFFFF" } },
-              { text: "Program / Aktiviti & Takwim", options: { bold: true, fill: "002855", color: "FFFFFF" } }
-            ]
-          ];
-
-          t.sections.forEach(sec => {
-            sec.rows.slice(0, 5).forEach(r => {
-              const actSummary = (r.activities && r.activities.length > 0)
-                ? r.activities.map(a => `• ${a.name} (${a.kpi} | ${a.date} | Sasaran: ${a.target})`).join("\n")
-                : "Tiada aktiviti khusus direkodkan";
-              rowsForSlide.push([
-                r.initiative.substring(0, 140) + (r.initiative.length > 140 ? "..." : ""),
-                r.pic.substring(0, 70),
-                r.iltizam.substring(0, 80),
-                actSummary
-              ]);
+          rows.forEach(({sec,row},ri)=>{
+            const acts=(row.activities||[]); const chunks=acts.length?Array.from({length:Math.ceil(acts.length/2)},(_,i)=>acts.slice(i*2,i*2+2)):[[]];
+            chunks.forEach((chunk,ci)=>{
+              let slide=pptx.addSlide("PMKU_MASTER"); addTitle(slide,(sec.objTitle||teras.title||'Matriks Pelaksanaan'),clean(row.initiative));
+              slide.addShape(pptx.ShapeType.roundRect,{x:0.5,y:1.82,w:12.32,h:0.78,fill:{color:"E8EEF6"},line:{color:"C7D3E2",width:0.8}});
+              addField(slide,'TANGGUNGJAWAB / PIC',row.pic,0.72,1.98,3.55,0.5); addField(slide,'INDIKATOR, UKURAN & KPI',row.indicator,4.52,1.98,5.25,0.5); addField(slide,'ILTIZAM',row.iltizam,10.05,1.98,2.45,0.5);
+              if(!chunk.length){ slide.addShape(pptx.ShapeType.roundRect,{x:0.55,y:2.92,w:12.2,h:2.65,fill:{color:C.white},line:{color:C.line,dash:'dash'}}); slide.addText("Belum ada aktiviti direkodkan",{x:1,y:3.75,w:11.3,h:0.5,fontSize:20,bold:true,color:C.muted,align:'center',margin:0}); }
+              else if(chunk.length===1) addActivityCard(slide,chunk[0],0.7,2.86,11.9,3.9);
+              else { addActivityCard(slide,chunk[0],0.55,2.86,6.0,3.92); addActivityCard(slide,chunk[1],6.78,2.86,6.0,3.92); }
+              slide.addText(`Aktiviti ${ci*2+1}–${Math.min(ci*2+chunk.length,acts.length)} daripada ${acts.length}`,{x:9.6,y:6.87,w:3.1,h:0.16,fontSize:7.5,color:C.muted,align:'right',margin:0});
             });
           });
-
-          st.addTable(rowsForSlide, { x: 0.5, y: 1.25, w: 12.3, fontSize: 8.5, border: { pt: 0.5, color: "CBD5E1" } });
         });
-
-        // Final Sign-off Slide
-        const sEnd = pptx.addSlide();
-        sEnd.addText("PENGESAHAN DOKUMEN BUSINESS PLAN PMKu 2027", { x: 0.6, y: 0.4, w: 12, h: 0.6, fontSize: 22, bold: true, color: "002855" });
-        sEnd.addTable([
-          [
-            { text: "PERANAN", options: { bold: true, fill: "002855", color: "FFFFFF" } },
-            { text: "NAMA PENUH / JAWATAN", options: { bold: true, fill: "002855", color: "FFFFFF" } },
-            { text: "TANDATANGAN & TARIKH", options: { bold: true, fill: "002855", color: "FFFFFF" } }
-          ],
-          ["Disediakan oleh", "Dr. Mohd Fadly bin Lamri\nUnit Jaminan Kualiti, Politeknik METrO Kuantan", "Tandatangan: _______________\nTarikh: _____________________"],
-          ["Disemak oleh", "Ts. Dr. Mohammad Ridhwan bin Nordin\nKetua Jabatan Akademik, Politeknik METrO Kuantan", "Tandatangan: _______________\nTarikh: _____________________"],
-          ["Disahkan oleh", "Ts. Mohd Syafarim bin Md Ishak\nPengarah, Politeknik METrO Kuantan", "Tandatangan: _______________\nTarikh: _____________________"]
-        ], { x: 0.6, y: 1.3, w: 12.0, fontSize: 12, border: { pt: 0.8, color: "94A3B8" } });
-
-        pptx.writeFile({ fileName: "Business_Plan_PMKu_2027_Pembentangan.pptx" });
-        showToast("Eksport PPTX Berjaya", "Slaid PowerPoint Business_Plan_PMKu_2027_Pembentangan.pptx telah dimuat turun.");
-      } catch (e) {
-        console.error(e);
-        showToast("Ralat Eksport PPTX", "Gagal menjana fail PowerPoint.");
-      }
+        pptx.writeFile({ fileName:"Business_Plan_PMKu_2027_V23_Editor_Canva.pptx" });
+        showToast("Eksport PPTX V23 Bermula", "Slaid 16:9 disusun maksimum dua aktiviti setiap slaid supaya teks tidak bertindih dan mudah diedit dalam PowerPoint atau Canva.");
+      } catch(e) { console.error(e); showToast("Ralat Eksport PPTX", "Gagal menjana PPTX V23. Semak Console untuk butiran."); }
     }
 
-    // 4. EXPORT DOCX (Word-Compatible Document with Full Tables & Updated PIC Activities)
     function exportDOCX() {
       try {
         const mainContent = document.querySelector("main").cloneNode(true);
@@ -6304,6 +6290,7 @@
 
 <script>
   function openMetaEditModal(rowId, focusField) {
+    if (!window.v23IsEditor) { if (typeof showToast === "function") showToast("Mod PIC Aktif", "Tanggungjawab/PIC, Indikator/KPI dan Iltizam hanya boleh diubah dalam Mod Editor BP."); return; }
     if (typeof findRowById !== "function") return;
     const row = findRowById(rowId);
     if (!row) return;
@@ -6340,6 +6327,7 @@
 
   function saveMetaEditModal(event) {
     event.preventDefault();
+    if (!window.v23IsEditor) { closeMetaEditModal(); if (typeof showToast === "function") showToast("Tiada Kebenaran Editor", "Sila aktifkan Mod Editor BP untuk menyimpan perubahan struktur."); return false; }
     if (typeof findRowById !== "function") return;
     const rowId = document.getElementById("metaEditRowId").value;
     const row = findRowById(rowId);
@@ -7116,4 +7104,25 @@ window.PMKU_V20=true;
 window.PMKU_V21=true;
 window.PMKU_V212=true;
 window.PMKU_V22=true;
-</script>\n</body></html>
+</script>\n
+<script id="v23-editor-mode">
+(function(){
+  const KEY='pmku_v23_editor_mode';
+  window.v23IsEditor=false;
+  window.applyV23Mode=function(editor){
+    window.v23IsEditor=!!editor;
+    document.body.classList.toggle('editor-mode',!!editor);
+    document.body.classList.toggle('pic-mode',!editor);
+    const label=document.getElementById('v23ModeLabel'); if(label) label.textContent=editor?'MOD EDITOR BP':'MOD PIC';
+    try{sessionStorage.setItem(KEY,editor?'editor':'pic');}catch(e){}
+    document.querySelectorAll('button[onclick^="deleteActivityItem"]').forEach(b=>b.title=editor?'Padam aktiviti (Editor BP)':'Dikunci dalam Mod PIC');
+  };
+  window.toggleV23Mode=function(){
+    const next=!window.v23IsEditor;
+    window.applyV23Mode(next);
+    if(typeof showToast==='function') showToast(next?'Mod Editor BP Aktif':'Mod PIC Aktif',next?'Editor boleh mengubah PIC, KPI, ILTIZAM dan memadam aktiviti. Perubahan struktur perlu disemak sebelum eksport.':'PIC hanya menambah atau mengemas kini aktiviti. Struktur Teras, KPI dan ILTIZAM dikunci pada paparan.');
+  };
+  document.addEventListener('DOMContentLoaded',()=>{let m='pic';try{m=sessionStorage.getItem(KEY)||'pic';}catch(e){} window.applyV23Mode(m==='editor');});
+})();
+</script>
+</body></html>
