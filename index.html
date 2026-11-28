@@ -4274,6 +4274,7 @@
 
         <!-- Add / Edit Form -->
         <form id="activityForm" onsubmit="return saveActivityItem(event)" class="bg-blue-50/50 p-5 rounded-xl border border-blue-200 space-y-4">
+          <div id="v22LockedLocationNote" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800">LOKASI DIKUNCI: Aktiviti akan disimpan pada Teras/KPI yang dipilih.</div>
           <input type="hidden" id="editActivityIndex" value="-1">
           <div class="flex items-center justify-between border-b border-blue-200 pb-2">
             <h4 id="formModeTitle" class="text-sm font-extrabold text-[#002855]">Tambah Program / Aktiviti Baharu</h4>
@@ -5137,8 +5138,8 @@
     const ACTIVITY_FORM_URL = "https://pmku-my.sharepoint.com/:l:/g/personal/dhf_staff_pmku_edu_my/JADoVnqYfCcxTru_lHy0jUTgAXWewM7JxAFr92rVpJNzdEY?nav=N2RlOGY1MDctZTQ5OC00NzY3LThmNjktZDk1NjZlMzQ0MDIx";
 
     function openActivityModal(rowId) {
-      window.open(ACTIVITY_FORM_URL, "_blank", "noopener,noreferrer");
-      return;
+      // V22: lokasi dikunci kepada baris/Teras/KPI yang PIC klik.
+      // Borang dalaman digunakan supaya PIC tidak boleh memilih Teras lain.
       currentEditingRowId = rowId;
       const row = findRowById(rowId);
       if (!row) return;
@@ -5146,6 +5147,8 @@
       document.getElementById("modalInitiativeTitle").textContent = row.initiative;
       document.getElementById("modalInitiativePIC").textContent = row.pic;
       document.getElementById("modalInitiativeKPI").textContent = row.indicator;
+      const lockNote = document.getElementById("v22LockedLocationNote");
+      if (lockNote) lockNote.textContent = "LOKASI DIKUNCI: " + rowId + " · " + (row.indicator || "KPI dipilih") + " · Aktiviti akan ditambah terus pada ruangan ini.";
 
       resetActivityForm();
       renderModalActivityList();
@@ -5285,6 +5288,7 @@
         renderModalActivityList();
         resetActivityForm();
         try { renderTerasSections(); } catch (renderError) { console.error("Render jadual selepas simpan:", renderError); }
+        try { if (typeof renderV212Charts === "function") renderV212Charts(); } catch (chartError) { console.warn("Carta V22:", chartError); }
 
         showToast(
           "BERJAYA: Rekod Dikemaskini (v10)",
@@ -5305,6 +5309,7 @@
       saveState();
       renderModalActivityList();
       renderTerasSections();
+      try { if (typeof renderV212Charts === "function") renderV212Charts(); } catch (e) {}
       resetActivityForm();
       showToast("Aktiviti Dipadam (v10)", "Rekod telah dibuang. Klik 'Simpan & Kongsi Versi Terkini' jika ingin menjana salinan HTML baharu.");
     }
@@ -6961,6 +6966,12 @@
     return { matched: matched, unmatched: records.length - matched };
   }
 
+  window.renderV212Charts = renderV212Charts;
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(renderV212Charts, 1800);
+    setTimeout(renderV212Charts, 4000);
+  });
+
   async function loadGitHubRealtimeData(forceFallback) {
     try {
       const cloudUrls = (typeof getActiveCloudUrls === 'function') ? getActiveCloudUrls() : { getUrl: '' };
@@ -7045,4 +7056,5 @@
 window.PMKU_V20=true;
 window.PMKU_V21=true;
 window.PMKU_V212=true;
+window.PMKU_V22=true;
 </script>\n</body></html>
