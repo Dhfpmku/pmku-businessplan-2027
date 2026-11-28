@@ -7053,6 +7053,65 @@
 
    Aktiviti PIC akan digabung mengikut KPI+ILTIZAM sebagai Program Induk.
    Asas untuk kiraan aktiviti pada butang Isi/Kemaskini dan status kad induk. */
+
+/* V23 FINAL UI PATCH: lock clicked row, reliable charts, refresh after every change */
+(function(){
+  'use strict';
+  function txt(v){return String(v==null?'':v).trim();}
+  function low(v){return txt(v).toLowerCase();}
+  function esc23(v){return txt(v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function activities23(){
+    const list=[];
+    (window.terasData||[]).forEach(function(t,ti){
+      (t.sections||[]).forEach(function(sec){
+        (sec.rows||[]).forEach(function(row){
+          (row.activities||[]).forEach(function(a){list.push({teras:ti+1,row:row,a:a});});
+        });
+      });
+    });
+    return list;
+  }
+  function status23(a){
+    const s=low((a&&a.achievement)||'')+' '+low((a&&a.status)||'');
+    if(s.includes('selesai')||s.includes('100%'))return 'Selesai';
+    if(s.includes('tindakan')||s.includes('jalan')||s.includes('laksana'))return 'Sedang Berjalan';
+    return 'Perancangan';
+  }
+  function bar23(label,value,max,color){
+    const pct=max?Math.max(value?5:0,Math.round(value/max*100)):0;
+    return '<div style="margin:0 0 11px"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#334155"><span>'+esc23(label)+'</span><span>'+value+'</span></div><div style="height:13px;border-radius:999px;background:#e2e8f0;overflow:hidden"><div style="height:100%;width:'+pct+'%;border-radius:999px;background:'+color+'"></div></div></div>';
+  }
+  function renderV23Charts(){
+    const list=activities23(), tc=document.getElementById('terasSvgChartBox'), sc=document.getElementById('statusSvgChartBox');
+    const byT={}, byS={Selesai:0,'Sedang Berjalan':0,Perancangan:0};
+    list.forEach(function(x){byT['Teras '+x.teras]=(byT['Teras '+x.teras]||0)+1;byS[status23(x.a)]++;});
+    if(tc){const vals=Object.values(byT),max=Math.max(1,...vals);tc.innerHTML='<div style="padding:16px;width:100%">'+Object.keys(byT).sort(function(a,b){return parseInt(a.replace(/\D/g,''))-parseInt(b.replace(/\D/g,''));}).map(function(k){return bar23(k,byT[k],max,'#002855');}).join('')+'</div>';}
+    if(sc){const total=Math.max(1,list.length);sc.innerHTML='<div style="padding:16px;width:100%">'+bar23('Selesai',byS.Selesai,total,'#059669')+bar23('Sedang Berjalan',byS['Sedang Berjalan'],total,'#2563eb')+bar23('Perancangan',byS.Perancangan,total,'#d97706')+'</div>';}
+  }
+  window.renderV23Charts=renderV23Charts;
+
+  const baseOpen=window.openActivityModal;
+  window.openActivityModal=function(rowId){
+    if(typeof baseOpen==='function')baseOpen(rowId);
+    const row=typeof window.findRowById==='function'?window.findRowById(rowId):(typeof findRowById==='function'?findRowById(rowId):null);
+    const note=document.getElementById('v22LockedLocationNote');
+    if(note&&row){note.textContent='LOKASI DIKUNCI · '+txt(row.initiative||'Objektif dipilih')+' · '+txt(row.indicator||'KPI dipilih')+' · Aktiviti ini tidak boleh berpindah ke Teras lain.';note.style.display='block';}
+  };
+  const baseSave=window.saveActivityItem;
+  window.saveActivityItem=function(event){
+    const result=typeof baseSave==='function'?baseSave(event):false;
+    setTimeout(function(){if(typeof window.renderTerasSections==='function')window.renderTerasSections();renderV23Charts();},80);
+    return result;
+  };
+  const baseDelete=window.deleteActivityItem;
+  if(typeof baseDelete==='function')window.deleteActivityItem=function(id){const r=baseDelete(id);setTimeout(renderV23Charts,80);return r;};
+  const baseRefresh=window.refreshDashboard;
+  window.refreshDashboard=function(){const r=typeof baseRefresh==='function'?baseRefresh.apply(this,arguments):undefined;setTimeout(renderV23Charts,0);return r;};
+  document.addEventListener('DOMContentLoaded',function(){setTimeout(renderV23Charts,500);setTimeout(renderV23Charts,1800);setTimeout(renderV23Charts,4000);});
+  window.addEventListener('load',function(){setTimeout(renderV23Charts,700);});
+  window.PMKU_V23=true;
+})();
+
 window.PMKU_V20=true;
 window.PMKU_V21=true;
 window.PMKU_V212=true;
