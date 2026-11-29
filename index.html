@@ -6,7 +6,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>V24 · DUAL WRITE · Business Plan Politeknik METrO Kuantan (PMKu) 2027</title>
+  <title>V25 · SINGLE INPUT · Business Plan Politeknik METrO Kuantan (PMKu) 2027</title>
 
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -229,7 +229,7 @@
 </style>
 </head>
 <!-- PMKu Business Plan 2027 Dashboard V18: GitHub realtime smart parser + matrix merge -->
-<!-- V24 DUAL WRITE: local Teras + Power Automate POST to Microsoft List; V23:  Editor/PIC mode + print-safe A4 landscape + Canva-friendly editable PPTX -->
+<!-- V25 SINGLE INPUT: reliable local-first save + HTTP POST outbox; V24 history:  local Teras + Power Automate POST to Microsoft List; V23:  Editor/PIC mode + print-safe A4 landscape + Canva-friendly editable PPTX -->
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP STICKY CORPORATE TOOLBAR & EXPORT BAR (Hidden on Print) -->
@@ -254,7 +254,7 @@
 
         <!-- Export Buttons & Quick Actions -->
         <div class="flex flex-wrap items-center gap-2">
-          <button id="v23ModeButton" onclick="toggleV23Mode()" title="Tukar antara mod PIC dan Editor BP" class="v23-editor-badge px-3 py-2 rounded-lg text-xs font-extrabold flex items-center gap-1.5 shadow transition cursor-pointer"><i class="fa-solid fa-user-shield"></i><span id="v23ModeLabel">MOD PIC · DUAL WRITE</span></button>
+          <button id="v23ModeButton" onclick="toggleV23Mode()" title="Tukar antara mod PIC dan Editor BP" class="v23-editor-badge px-3 py-2 rounded-lg text-xs font-extrabold flex items-center gap-1.5 shadow transition cursor-pointer"><i class="fa-solid fa-user-shield"></i><span id="v23ModeLabel">MOD PIC · SINGLE INPUT</span></button>
           <span class="v23-mode-note text-slate-300 hidden 2xl:inline">PIC: aktiviti sahaja<br>Editor: struktur buku</span>
 
           <span class="text-xs font-semibold text-amber-200 mr-1 hidden xl:inline">
@@ -4244,7 +4244,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div>
         <p class="font-bold text-white">Politeknik METrO Kuantan (PMKu) • Kementerian Pendidikan Tinggi</p>
-        <p class="text-slate-400 mt-0.5">Sistem Pengurusan &amp; Buku Rujukan Business Plan PMKu 2027 • Simpan aktiviti pada pelayar dan terbitkan HTML terkini ke OneDrive/SharePoint untuk perkongsian.</p>
+        <p class="text-slate-400 mt-0.5">Sistem Pengurusan &amp; Buku Rujukan Business Plan PMKu 2027 • Satu tempat input: HTML terkunci mengikut Teras/KPI/PIC, kemudian disegerakkan ke Microsoft List dan dashboard.</p>
       </div>
       <div class="text-right">
         <span class="px-3 py-1 rounded-full bg-white/10 text-[#D4AF37] font-semibold">Edisi Draf Editor 2027</span>
@@ -4292,6 +4292,7 @@
         </div>
 
         <!-- Add / Edit Form -->
+        <div id="v25SingleInputStatus" class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900"><b>V25 SINGLE INPUT:</b> Teras, KPI dan PIC dikunci mengikut butang yang dipilih. Aktiviti disimpan dalam Teras dahulu, kemudian dihantar ke Microsoft List melalui URL POST Power Automate.</div>
         <form id="activityForm" onsubmit="return saveActivityItem(event)" class="bg-blue-50/50 p-5 rounded-xl border border-blue-200 space-y-4">
           <div id="v22LockedLocationNote" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800">LOKASI DIKUNCI: Aktiviti akan disimpan pada Teras/KPI yang dipilih.</div>
           <input type="hidden" id="editActivityIndex" value="-1">
@@ -4371,7 +4372,7 @@
             </button>
             <button type="button" onclick="saveActivityItemFromButton(event)" class="px-5 py-2 rounded-lg bg-[#002855] hover:bg-blue-900 text-white text-xs font-bold shadow flex items-center gap-1.5 cursor-pointer">
               <i class="fa-solid fa-floppy-disk text-[#D4AF37]"></i>
-              <span id="submitBtnText">Simpan Program / Aktiviti</span>
+              <span id="submitBtnText">Simpan Aktiviti & Hantar ke List</span>
             </button>
           </div>
         </form>
@@ -5267,63 +5268,36 @@
       return saveActivityItem({ preventDefault: function() {} });
     }
 
-    function saveActivityItem(event) {
-      if (event && typeof event.preventDefault === "function") event.preventDefault();
-      try {
-        const row = findRowById(currentEditingRowId);
-        if (!row) {
-          showToast("Rekod tidak dikenal pasti", "Tutup tetingkap ini dan buka semula butang Isi / Kemaskini Aktiviti pada baris inisiatif yang betul.");
-          return false;
-        }
-        if (!row.activities) row.activities = [];
-
-        const form = document.getElementById("activityForm");
-        if (form && !form.reportValidity()) return false;
-
-        const name = document.getElementById("actName").value.trim();
-        const target = document.getElementById("actTarget").value.trim();
-        const date = document.getElementById("actDate").value.trim();
-        if (!name || !target || !date) {
-          showToast("Maklumat belum lengkap", "Lengkapkan Nama Aktiviti, Sasaran boleh diukur dan Tarikh / Bulan sebelum menyimpan.");
-          return false;
-        }
-
-        const idx = Number.parseInt(document.getElementById("editActivityIndex").value, 10);
-        const itemObj = {
-          name: name,
-          kpi: document.getElementById("actKPI").value,
-          iltizam: document.getElementById("actIltizam").value,
-          target: target,
-          date: date,
-          achievement: document.getElementById("actAchievement").value.trim() || "Dalam perancangan 2027"
-        };
-
-        const isEdit = Number.isInteger(idx) && idx >= 0 && idx < row.activities.length;
-        if (isEdit) row.activities[idx] = itemObj;
-        else row.activities.push(itemObj);
-
-        // Persist locally first; the HTML publishing button is still needed for other PCs.
+    async function saveActivityItem(event) {
+      if (event) { event.preventDefault(); event.stopPropagation(); }
+      const form = document.getElementById("activityForm");
+      if (form && !form.checkValidity()) { form.reportValidity(); return false; }
+      const row = findRowById(currentEditingRowId);
+      if (!row) { showToast("Lokasi Tidak Ditemui", "Baris Teras/KPI tidak ditemui. Tutup borang dan buka semula melalui butang Isi/Kemaskini Aktiviti."); return false; }
+      const val=id=>String(document.getElementById(id)?.value||'').trim();
+      const idxRaw=val('activityEditIndex');
+      const idx=idxRaw==='' ? -1 : Number(idxRaw);
+      const itemObj={ name:val('activityName'), kpi:val('activityKPI'), iltizam:val('activityIltizam'), target:val('activityTarget'), date:val('activityDate'), achievement:val('activityAchievement') };
+      if(!itemObj.name||!itemObj.kpi||!itemObj.iltizam||!itemObj.target||!itemObj.date){ showToast("Maklumat Belum Lengkap", "Lengkapkan semua ruangan wajib sebelum simpan."); return false; }
+      row.activities=Array.isArray(row.activities)?row.activities:[];
+      const isEdit=Number.isInteger(idx)&&idx>=0&&idx<row.activities.length;
+      if(isEdit) row.activities[idx]=itemObj; else row.activities.push(itemObj);
+      // Save to local state first, and verify the write before any network operation.
+      try{
+        terasData=window.terasData;
         saveState();
-        renderModalActivityList();
-        resetActivityForm();
-        try { renderTerasSections(); } catch (renderError) { console.error("Render jadual selepas simpan:", renderError); }
-        try { if (typeof renderV212Charts === "function") renderV212Charts(); } catch (chartError) { console.warn("Carta V22:", chartError); }
-
-        // V24 DUAL WRITE: kekalkan aktiviti dalam Teras, kemudian hantar rekod sama ke Microsoft List melalui Power Automate HTTP POST.
-        if (typeof window.v24DualWriteActivity === "function") {
-          window.v24DualWriteActivity({ row: row, activity: itemObj, isEdit: isEdit, index: isEdit ? idx : row.activities.length - 1 });
-        }
-
-        showToast(
-          "Aktiviti Disimpan Dalam Teras",
-          "Bilangan Aktiviti telah dikemas kini. V24 sedang menghantar rekod yang sama ke Microsoft List; lihat lencana DUAL WRITE untuk status."
-        );
-        return false;
-      } catch (error) {
-        console.error("Ralat simpan aktiviti:", error);
-        showToast("Tidak berjaya menyimpan", "Ralat teknikal berlaku. Salin nama aktiviti dahulu, kemudian refresh halaman dan cuba sekali lagi.");
-        return false;
-      }
+        const verify=findRowById(currentEditingRowId);
+        if(!verify||!Array.isArray(verify.activities)||!verify.activities.some(a=>a.name===itemObj.name)) throw new Error('Pengesahan simpan tempatan gagal');
+      }catch(err){console.error('V25 local save',err);showToast("Gagal Simpan Dalam Teras", "V25 tidak meneruskan penghantaran kerana simpanan tempatan gagal. Cuba buka semula halaman menggunakan HTTPS GitHub Pages.");return false;}
+      renderModalActivityList(); resetActivityForm();
+      try{renderTerasSections();}catch(e){console.error(e)}
+      try{if(typeof refreshDashboard==='function')refreshDashboard();}catch(e){}
+      try{if(typeof renderV212Charts==='function')renderV212Charts();}catch(e){}
+      const payload=window.v25BuildPayload({row,activity:itemObj,isEdit,index:isEdit?idx:row.activities.length-1});
+      const result=await window.v25Send(payload);
+      if(result.ok) showToast("Berjaya: Teras + Microsoft List", `Aktiviti (${row.activities.length}) disimpan dan dihantar ke aliran Microsoft List.`);
+      else showToast("Aktiviti Selamat Dalam Teras", `Aktiviti (${row.activities.length}) telah disimpan. Penghantaran ke List masuk Outbox: ${result.reason}`);
+      return false;
     }
 
     function deleteActivityItem(idx) {
@@ -7131,59 +7105,31 @@ window.PMKU_V22=true;
 })();
 </script>
 
-<script id="v24-dual-write">
+
+
+<script id="v25-single-input-engine">
 (function(){
-  'use strict';
-  const OUTBOX_KEY='pmku_v24_dual_write_outbox';
-  const LOG_KEY='pmku_v24_dual_write_log';
-  function readJSON(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}}
-  function writeJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
-  function badge(text,ok){const b=document.getElementById('v24WriteBadge');if(!b)return;b.textContent=text;b.className='ml-2 px-2 py-1 rounded text-[10px] font-extrabold '+(ok?'bg-emerald-100 text-emerald-900':'bg-amber-100 text-amber-900');}
-  function findTeras(rowId){let result={teras:'',terasTitle:'',section:''};(window.terasData||[]).some((t,ti)=>(t.sections||[]).some(sec=>(sec.rows||[]).some(r=>{if(r.id===rowId){result={teras:'Teras '+(ti+1),terasTitle:t.title||'',section:sec.objTitle||''};return true}return false})));return result;}
-  function statusFromAchievement(v){const x=String(v||'').toLowerCase();if(x.includes('selesai'))return'Selesai';if(x.includes('tindakan')||x.includes('jalan')||x.includes('laksana'))return'Dalam Tindakan';return'Dalam Perancangan';}
-  function makePayload(ctx){const loc=findTeras(ctx.row.id);const a=ctx.activity;return{
-    Action:ctx.isEdit?'UPDATE_ACTIVITY':'CREATE_ACTIVITY',
-    ClientRecordID:'PMKU-'+ctx.row.id+'-'+String(ctx.index+1),
-    RowID:ctx.row.id,
-    NamaProgram:a.name,
-    Title:a.name,
-    Teras:loc.teras,
-    TerasTitle:loc.terasTitle,
-    ObjektifStrategik:loc.section,
-    KPI:a.kpi,
-    KPIID:a.kpi,
-    PIC_Unit:ctx.row.pic||'',
-    Status:statusFromAchievement(a.achievement),
-    TarikhMula:a.date,
-    TarikhTamat:a.date,
-    Sasaran:a.target,
-    Pencapaian:a.achievement,
-    Iltizam:a.iltizam,
-    Source:'PMKu GitHub Dashboard V24',
-    SubmittedAt:new Date().toISOString()
-  }}
-  function queue(payload,reason){const q=readJSON(OUTBOX_KEY,[]);const i=q.findIndex(x=>x.ClientRecordID===payload.ClientRecordID);const rec={...payload,_queuedAt:new Date().toISOString(),_reason:reason||'Belum dihantar'};if(i>=0)q[i]=rec;else q.push(rec);writeJSON(OUTBOX_KEY,q);badge('DUAL WRITE: '+q.length+' MENUNGGU',false);return q.length;}
-  async function send(payload){const urls=typeof getActiveCloudUrls==='function'?getActiveCloudUrls():{postUrl:''};if(!urls.postUrl){queue(payload,'URL Power Automate POST belum ditetapkan');if(typeof showToast==='function')showToast('Teras Disimpan · List Belum Dihantar','Aktiviti kekal dalam Teras. Buka Tetapan Awan dan masukkan URL HTTP POST Power Automate supaya rekod masuk ke BP2027_Aktiviti.');return false}
-    badge('DUAL WRITE: MENGHANTAR...',false);
-    try{
-      await fetch(urls.postUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload)});
-      const q=readJSON(OUTBOX_KEY,[]).filter(x=>x.ClientRecordID!==payload.ClientRecordID);writeJSON(OUTBOX_KEY,q);
-      const log=readJSON(LOG_KEY,[]);log.unshift({...payload,_sentAt:new Date().toISOString()});writeJSON(LOG_KEY,log.slice(0,100));
-      badge(q.length?'DUAL WRITE: '+q.length+' MENUNGGU':'DUAL WRITE: DIHANTAR',q.length===0);
-      if(typeof showToast==='function')showToast('Dual Write Dihantar','Aktiviti kekal dalam Teras dan permintaan telah dihantar ke Power Automate untuk Microsoft List BP2027_Aktiviti. Semak List selepas aliran selesai.');
-      setTimeout(()=>{if(typeof loadGitHubRealtimeData==='function')loadGitHubRealtimeData();},65000);return true;
-    }catch(err){console.error('V24 dual write error',err);queue(payload,String(err));if(typeof showToast==='function')showToast('Teras Selamat · Penghantaran Tertangguh','Rekod disimpan dalam Teras dan dimasukkan ke Outbox V24. Semak URL POST / Power Automate, kemudian tekan Cuba Hantar Semula.');return false}
-  }
-  window.v24DualWriteActivity=ctx=>send(makePayload(ctx));
-  window.v24RetryOutbox=async function(){const q=readJSON(OUTBOX_KEY,[]);if(!q.length){badge('DUAL WRITE: TIADA TERTUNGGAK',true);if(typeof showToast==='function')showToast('Outbox Kosong','Tiada rekod tertangguh.');return}for(const rec of [...q])await send(rec)};
-  function addControls(){
-    const host=document.querySelector('header .flex.flex-wrap.items-center.gap-2');if(!host||document.getElementById('v24RetryBtn'))return;
-    const btn=document.createElement('button');btn.id='v24RetryBtn';btn.type='button';btn.onclick=window.v24RetryOutbox;btn.className='px-3 py-2 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold flex items-center gap-1.5 shadow';btn.innerHTML='<i class="fa-solid fa-cloud-arrow-up"></i><span>Hantar Semula</span>';host.appendChild(btn);
-    if(!document.getElementById('v24WriteBadge')){const b=document.createElement('span');b.id='v24WriteBadge';host.appendChild(b)}
-    const q=readJSON(OUTBOX_KEY,[]);const urls=typeof getActiveCloudUrls==='function'?getActiveCloudUrls():{postUrl:''};
-    if(!urls.postUrl)badge('DUAL WRITE: URL POST BELUM ADA',false);else if(q.length)badge('DUAL WRITE: '+q.length+' MENUNGGU',false);else badge('DUAL WRITE: SEDIA',true);
-  }
-  document.addEventListener('DOMContentLoaded',()=>setTimeout(addControls,300));window.addEventListener('load',()=>setTimeout(addControls,500));window.PMKU_V24=true;
+ 'use strict';
+ const OUT='pmku_v25_outbox', LOG='pmku_v25_log';
+ const r=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}}, w=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+ const text=v=>String(v||'').trim();
+ function context(rowId){let z={teras:'',terasTitle:'',objektif:''};(window.terasData||[]).some((t,ti)=>(t.sections||[]).some(sec=>(sec.rows||[]).some(row=>{if(row.id===rowId){z={teras:'Teras '+(ti+1),terasTitle:text(t.title),objektif:text(sec.objTitle)};return true}return false})));return z;}
+ function status(v){v=text(v).toLowerCase();if(v.includes('selesai'))return'Selesai';if(v.includes('tindakan')||v.includes('jalan')||v.includes('laksana'))return'Dalam Tindakan';return'Dalam Perancangan'}
+ window.v25BuildPayload=function(c){const x=context(c.row.id),a=c.activity;return{Action:c.isEdit?'UPDATE':'CREATE',ClientRecordID:'PMKU-'+c.row.id+'-'+(c.index+1),RowID:c.row.id,NamaProgram:text(a.name),Title:text(a.name),Teras:x.teras,TerasTitle:x.terasTitle,ObjektifStrategik:x.objektif,KPI:text(a.kpi),KPIID:text(a.kpi),PIC_Unit:text(c.row.pic),Status:status(a.achievement),TarikhMula:text(a.date),TarikhTamat:text(a.date),Sasaran:text(a.target),Pencapaian:text(a.achievement),Iltizam:text(a.iltizam),Source:'PMKu V25 Single Input HTML',SubmittedAt:new Date().toISOString()};};
+ function setBadge(msg,ok){let b=document.getElementById('v25SyncBadge');if(!b){b=document.createElement('span');b.id='v25SyncBadge';b.className='px-3 py-2 rounded-lg text-xs font-extrabold';const host=document.querySelector('header .flex.flex-wrap.items-center.gap-2');if(host)host.appendChild(b)}if(b){b.textContent=msg;b.className='px-3 py-2 rounded-lg text-xs font-extrabold '+(ok?'bg-emerald-600 text-white':'bg-amber-400 text-[#002855]')}}
+ function enqueue(p,reason){let q=r(OUT,[]),i=q.findIndex(x=>x.ClientRecordID===p.ClientRecordID),rec={...p,_reason:reason,_queuedAt:new Date().toISOString()};if(i>=0)q[i]=rec;else q.push(rec);w(OUT,q);setBadge('OUTBOX '+q.length,false);return q.length}
+ window.v25Send=async function(payload){const u=typeof getActiveCloudUrls==='function'?getActiveCloudUrls():{postUrl:''};if(!u.postUrl)return{ok:false,reason:'URL HTTP POST belum diisi dalam Tetapan Awan ('+enqueue(payload,'URL POST belum ada')+' menunggu)'};
+  setBadge('MENGHANTAR...',false);
+  try{
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+   const res=await fetch(u.postUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});clearTimeout(timer);
+   if(!res.ok)throw new Error('HTTP '+res.status);
+   let q=r(OUT,[]).filter(x=>x.ClientRecordID!==payload.ClientRecordID);w(OUT,q);let log=r(LOG,[]);log.unshift({...payload,_sentAt:new Date().toISOString()});w(LOG,log.slice(0,100));setBadge(q.length?'OUTBOX '+q.length:'LIST DIHANTAR',q.length===0);return{ok:true};
+  }catch(err){console.error('V25 POST',err);const n=enqueue(payload,err.message||String(err));return{ok:false,reason:(err.message||'Ralat POST')+' ('+n+' menunggu)'} }
+ };
+ window.v25Retry=async function(){const q=[...r(OUT,[])];if(!q.length){setBadge('TIADA TERTUNGGAK',true);showToast('Outbox Kosong','Tiada aktiviti tertangguh.');return}for(const p of q)await window.v25Send(p)};
+ function init(){const host=document.querySelector('header .flex.flex-wrap.items-center.gap-2');if(host&&!document.getElementById('v25RetryBtn')){const b=document.createElement('button');b.id='v25RetryBtn';b.type='button';b.onclick=window.v25Retry;b.className='px-3 py-2 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold';b.innerHTML='<i class="fa-solid fa-cloud-arrow-up mr-1"></i>Hantar Outbox';host.appendChild(b)}const u=typeof getActiveCloudUrls==='function'?getActiveCloudUrls():{postUrl:''},q=r(OUT,[]);setBadge(!u.postUrl?'POST BELUM DISET':q.length?'OUTBOX '+q.length:'SINGLE INPUT SEDIA',!!u.postUrl&&!q.length)}
+ document.addEventListener('DOMContentLoaded',()=>setTimeout(init,400));window.addEventListener('load',()=>setTimeout(init,500));window.PMKU_V25=true;
 })();
 </script>
 </body></html>
