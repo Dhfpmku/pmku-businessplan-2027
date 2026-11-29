@@ -6,7 +6,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>V25 · SINGLE INPUT · Business Plan Politeknik METrO Kuantan (PMKu) 2027</title>
+  <title>V26 · SAVE REPAIR · Business Plan Politeknik METrO Kuantan (PMKu) 2027</title>
 
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4292,7 +4292,7 @@
         </div>
 
         <!-- Add / Edit Form -->
-        <div id="v25SingleInputStatus" class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900"><b>V25 SINGLE INPUT:</b> Teras, KPI dan PIC dikunci mengikut butang yang dipilih. Aktiviti disimpan dalam Teras dahulu, kemudian dihantar ke Microsoft List melalui URL POST Power Automate.</div>
+        <div id="v25SingleInputStatus" class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900"><b>V26 SINGLE INPUT:</b> Teras, KPI dan PIC dikunci mengikut butang yang dipilih. Aktiviti disimpan dalam Teras dahulu, kemudian keseluruhan data buku dihantar ke Power Automate POST untuk disimpan dalam pangkalan data awan.</div>
         <form id="activityForm" onsubmit="return saveActivityItem(event)" class="bg-blue-50/50 p-5 rounded-xl border border-blue-200 space-y-4">
           <div id="v22LockedLocationNote" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800">LOKASI DIKUNCI: Aktiviti akan disimpan pada Teras/KPI yang dipilih.</div>
           <input type="hidden" id="editActivityIndex" value="-1">
@@ -5271,32 +5271,55 @@
     async function saveActivityItem(event) {
       if (event) { event.preventDefault(); event.stopPropagation(); }
       const form = document.getElementById("activityForm");
-      if (form && !form.checkValidity()) { form.reportValidity(); return false; }
-      const row = findRowById(currentEditingRowId);
-      if (!row) { showToast("Lokasi Tidak Ditemui", "Baris Teras/KPI tidak ditemui. Tutup borang dan buka semula melalui butang Isi/Kemaskini Aktiviti."); return false; }
-      const val=id=>String(document.getElementById(id)?.value||'').trim();
-      const idxRaw=val('activityEditIndex');
-      const idx=idxRaw==='' ? -1 : Number(idxRaw);
-      const itemObj={ name:val('activityName'), kpi:val('activityKPI'), iltizam:val('activityIltizam'), target:val('activityTarget'), date:val('activityDate'), achievement:val('activityAchievement') };
-      if(!itemObj.name||!itemObj.kpi||!itemObj.iltizam||!itemObj.target||!itemObj.date){ showToast("Maklumat Belum Lengkap", "Lengkapkan semua ruangan wajib sebelum simpan."); return false; }
-      row.activities=Array.isArray(row.activities)?row.activities:[];
-      const isEdit=Number.isInteger(idx)&&idx>=0&&idx<row.activities.length;
-      if(isEdit) row.activities[idx]=itemObj; else row.activities.push(itemObj);
-      // Save to local state first, and verify the write before any network operation.
-      try{
-        terasData=window.terasData;
-        saveState();
-        const verify=findRowById(currentEditingRowId);
-        if(!verify||!Array.isArray(verify.activities)||!verify.activities.some(a=>a.name===itemObj.name)) throw new Error('Pengesahan simpan tempatan gagal');
-      }catch(err){console.error('V25 local save',err);showToast("Gagal Simpan Dalam Teras", "V25 tidak meneruskan penghantaran kerana simpanan tempatan gagal. Cuba buka semula halaman menggunakan HTTPS GitHub Pages.");return false;}
-      renderModalActivityList(); resetActivityForm();
-      try{renderTerasSections();}catch(e){console.error(e)}
-      try{if(typeof refreshDashboard==='function')refreshDashboard();}catch(e){}
-      try{if(typeof renderV212Charts==='function')renderV212Charts();}catch(e){}
-      const payload=window.v25BuildPayload({row,activity:itemObj,isEdit,index:isEdit?idx:row.activities.length-1});
-      const result=await window.v25Send(payload);
-      if(result.ok) showToast("Berjaya: Teras + Microsoft List", `Aktiviti (${row.activities.length}) disimpan dan dihantar ke aliran Microsoft List.`);
-      else showToast("Aktiviti Selamat Dalam Teras", `Aktiviti (${row.activities.length}) telah disimpan. Penghantaran ke List masuk Outbox: ${result.reason}`);
+      if (!form) { showToast("Borang Tidak Ditemui", "Muat semula halaman dan cuba semula."); return false; }
+      if (!form.checkValidity()) { form.reportValidity(); return false; }
+      const rowId = currentEditingRowId;
+      const row = findRowById(rowId);
+      if (!row) { showToast("Lokasi Tidak Ditemui", "Baris Teras/KPI tidak ditemui. Tutup dan buka semula borang melalui butang Isi/Kemaskini Aktiviti."); return false; }
+      const get = id => String(document.getElementById(id)?.value || '').trim();
+      const idx = Number(get('editActivityIndex') || -1);
+      const itemObj = {
+        name: get('actName'),
+        kpi: get('actKPI'),
+        iltizam: get('actIltizam'),
+        target: get('actTarget'),
+        date: get('actDate'),
+        achievement: get('actAchievement')
+      };
+      if (!itemObj.name || !itemObj.kpi || !itemObj.iltizam || !itemObj.target || !itemObj.date) {
+        showToast("Maklumat Belum Lengkap", "Lengkapkan Nama Aktiviti, KPI, Iltizam, Sasaran dan Tarikh/Bulan.");
+        return false;
+      }
+      row.activities = Array.isArray(row.activities) ? row.activities : [];
+      const isEdit = Number.isInteger(idx) && idx >= 0 && idx < row.activities.length;
+      if (isEdit) row.activities[idx] = itemObj; else row.activities.push(itemObj);
+
+      // Pastikan rujukan data global dan localStorage menggunakan objek yang sama.
+      window.terasData = terasData;
+      saveState();
+      const afterCount = row.activities.length;
+
+      // Kemas kini semua paparan dahulu. Pengguna terus nampak (2) menjadi (3).
+      renderModalActivityList();
+      try { renderTerasSections(); } catch (e) { console.error('V26 render teras', e); }
+      try { if (typeof refreshDashboard === 'function') refreshDashboard(); } catch (e) {}
+      try { if (typeof renderV212Charts === 'function') renderV212Charts(); } catch (e) {}
+      resetActivityForm();
+
+      // Hantar KESELURUHAN terasData mengikut schema sebenar PMKu_BP2027_POST
+      // (StateID, LastUpdated, TotalAktiviti, JSON_Part1/2/3), bukan payload item rekaan.
+      const urls = (typeof getActiveCloudUrls === 'function') ? getActiveCloudUrls() : { postUrl: '' };
+      if (!urls.postUrl) {
+        showToast("Aktiviti Disimpan Dalam Teras", `Aktiviti (${afterCount}) berjaya disimpan. URL POST belum ditetapkan, jadi simpanan awan belum dihantar.`);
+        return false;
+      }
+      try {
+        const cloudOK = await pushToCloud();
+        showToast(cloudOK ? "Berjaya Disimpan & Disegerakkan" : "Aktiviti Disimpan Dalam Teras", cloudOK ? `Aktiviti (${afterCount}) disimpan dan keseluruhan data dihantar ke Power Automate.` : `Aktiviti (${afterCount}) disimpan tetapi semakan penghantaran awan gagal. Cuba butang Simpan ke Awan semula.`);
+      } catch (err) {
+        console.error('V26 cloud sync', err);
+        showToast("Aktiviti Selamat Dalam Teras", `Aktiviti (${afterCount}) telah disimpan. Penghantaran awan boleh dicuba semula kemudian.`);
+      }
       return false;
     }
 
@@ -7107,29 +7130,18 @@ window.PMKU_V22=true;
 
 
 
-<script id="v25-single-input-engine">
+
+
+<script id="v26-save-repair-status">
 (function(){
- 'use strict';
- const OUT='pmku_v25_outbox', LOG='pmku_v25_log';
- const r=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}}, w=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
- const text=v=>String(v||'').trim();
- function context(rowId){let z={teras:'',terasTitle:'',objektif:''};(window.terasData||[]).some((t,ti)=>(t.sections||[]).some(sec=>(sec.rows||[]).some(row=>{if(row.id===rowId){z={teras:'Teras '+(ti+1),terasTitle:text(t.title),objektif:text(sec.objTitle)};return true}return false})));return z;}
- function status(v){v=text(v).toLowerCase();if(v.includes('selesai'))return'Selesai';if(v.includes('tindakan')||v.includes('jalan')||v.includes('laksana'))return'Dalam Tindakan';return'Dalam Perancangan'}
- window.v25BuildPayload=function(c){const x=context(c.row.id),a=c.activity;return{Action:c.isEdit?'UPDATE':'CREATE',ClientRecordID:'PMKU-'+c.row.id+'-'+(c.index+1),RowID:c.row.id,NamaProgram:text(a.name),Title:text(a.name),Teras:x.teras,TerasTitle:x.terasTitle,ObjektifStrategik:x.objektif,KPI:text(a.kpi),KPIID:text(a.kpi),PIC_Unit:text(c.row.pic),Status:status(a.achievement),TarikhMula:text(a.date),TarikhTamat:text(a.date),Sasaran:text(a.target),Pencapaian:text(a.achievement),Iltizam:text(a.iltizam),Source:'PMKu V25 Single Input HTML',SubmittedAt:new Date().toISOString()};};
- function setBadge(msg,ok){let b=document.getElementById('v25SyncBadge');if(!b){b=document.createElement('span');b.id='v25SyncBadge';b.className='px-3 py-2 rounded-lg text-xs font-extrabold';const host=document.querySelector('header .flex.flex-wrap.items-center.gap-2');if(host)host.appendChild(b)}if(b){b.textContent=msg;b.className='px-3 py-2 rounded-lg text-xs font-extrabold '+(ok?'bg-emerald-600 text-white':'bg-amber-400 text-[#002855]')}}
- function enqueue(p,reason){let q=r(OUT,[]),i=q.findIndex(x=>x.ClientRecordID===p.ClientRecordID),rec={...p,_reason:reason,_queuedAt:new Date().toISOString()};if(i>=0)q[i]=rec;else q.push(rec);w(OUT,q);setBadge('OUTBOX '+q.length,false);return q.length}
- window.v25Send=async function(payload){const u=typeof getActiveCloudUrls==='function'?getActiveCloudUrls():{postUrl:''};if(!u.postUrl)return{ok:false,reason:'URL HTTP POST belum diisi dalam Tetapan Awan ('+enqueue(payload,'URL POST belum ada')+' menunggu)'};
-  setBadge('MENGHANTAR...',false);
-  try{
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
-   const res=await fetch(u.postUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});clearTimeout(timer);
-   if(!res.ok)throw new Error('HTTP '+res.status);
-   let q=r(OUT,[]).filter(x=>x.ClientRecordID!==payload.ClientRecordID);w(OUT,q);let log=r(LOG,[]);log.unshift({...payload,_sentAt:new Date().toISOString()});w(LOG,log.slice(0,100));setBadge(q.length?'OUTBOX '+q.length:'LIST DIHANTAR',q.length===0);return{ok:true};
-  }catch(err){console.error('V25 POST',err);const n=enqueue(payload,err.message||String(err));return{ok:false,reason:(err.message||'Ralat POST')+' ('+n+' menunggu)'} }
- };
- window.v25Retry=async function(){const q=[...r(OUT,[])];if(!q.length){setBadge('TIADA TERTUNGGAK',true);showToast('Outbox Kosong','Tiada aktiviti tertangguh.');return}for(const p of q)await window.v25Send(p)};
- function init(){const host=document.querySelector('header .flex.flex-wrap.items-center.gap-2');if(host&&!document.getElementById('v25RetryBtn')){const b=document.createElement('button');b.id='v25RetryBtn';b.type='button';b.onclick=window.v25Retry;b.className='px-3 py-2 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold';b.innerHTML='<i class="fa-solid fa-cloud-arrow-up mr-1"></i>Hantar Outbox';host.appendChild(b)}const u=typeof getActiveCloudUrls==='function'?getActiveCloudUrls():{postUrl:''},q=r(OUT,[]);setBadge(!u.postUrl?'POST BELUM DISET':q.length?'OUTBOX '+q.length:'SINGLE INPUT SEDIA',!!u.postUrl&&!q.length)}
- document.addEventListener('DOMContentLoaded',()=>setTimeout(init,400));window.addEventListener('load',()=>setTimeout(init,500));window.PMKU_V25=true;
+ function init(){
+   const host=document.querySelector('header .flex.flex-wrap.items-center.gap-2'); if(!host||document.getElementById('v26Status'))return;
+   const b=document.createElement('span'); b.id='v26Status';
+   const u=typeof getActiveCloudUrls==='function'?getActiveCloudUrls():{postUrl:''};
+   b.className='px-3 py-2 rounded-lg text-xs font-extrabold '+(u.postUrl?'bg-emerald-600 text-white':'bg-amber-400 text-[#002855]');
+   b.textContent=u.postUrl?'V26 SAVE + CLOUD SEDIA':'V26 SAVE LOCAL · POST BELUM DISET'; host.appendChild(b);
+ }
+ document.addEventListener('DOMContentLoaded',()=>setTimeout(init,350)); window.addEventListener('load',()=>setTimeout(init,450)); window.PMKU_V26=true;
 })();
 </script>
 </body></html>
