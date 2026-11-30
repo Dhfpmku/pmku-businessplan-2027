@@ -6,7 +6,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>V27 · SINGLE SOURCE · Business Plan Politeknik METrO Kuantan (PMKu) 2027</title>
+  <title>V28 · PREMIUM EXPORT · Business Plan Politeknik METrO Kuantan (PMKu) 2027</title>
 
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -227,6 +227,7 @@
     th,td{overflow-wrap:anywhere;word-break:normal;}
   }
 </style>
+  <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js"></script>
 </head>
 <!-- PMKu Business Plan 2027 Dashboard V18: GitHub realtime smart parser + matrix merge -->
 <!-- V25 SINGLE INPUT: reliable local-first save + HTTP POST outbox; V24 history:  local Teras + Power Automate POST to Microsoft List; V23:  Editor/PIC mode + print-safe A4 landscape + Canva-friendly editable PPTX -->
@@ -4292,7 +4293,7 @@
         </div>
 
         <!-- Add / Edit Form -->
-        <div id="v25SingleInputStatus" class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900"><b>V27 SINGLE SOURCE:</b> Teras, KPI dan PIC dikunci mengikut butang yang dipilih. Aktiviti disimpan dalam Teras dan dihantar sebagai rekod BP2027_Aktiviti melalui Power Automate. Dashboard dikemas kini daripada sumber aktiviti yang sama.</div>
+        <div id="v25SingleInputStatus" class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900"><b>V28 PREMIUM EXPORT:</b> Teras, KPI dan PIC dikunci mengikut butang yang dipilih. Aktiviti disimpan dalam Teras dan dihantar sebagai rekod BP2027_Aktiviti melalui Power Automate. Dashboard dikemas kini daripada sumber aktiviti yang sama.</div>
         <form id="activityForm" onsubmit="return saveActivityItem(event)" class="bg-blue-50/50 p-5 rounded-xl border border-blue-200 space-y-4">
           <div id="v22LockedLocationNote" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800">LOKASI DIKUNCI: Aktiviti akan disimpan pada Teras/KPI yang dipilih.</div>
           <input type="hidden" id="editActivityIndex" value="-1">
@@ -7237,4 +7238,68 @@ window.PMKU_V22=true;
   window.addEventListener('DOMContentLoaded',()=>setTimeout(refreshV27Dashboard,800));
 })();
 </script>
+
+<style id="v28PrintBookCSS">
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  html, body { background:#fff !important; color:#0f172a !important; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+  .no-print, header, footer, button, input, select, #activityModal, #cloudConfigModal { display:none !important; }
+  main { display:block !important; width:100% !important; max-width:none !important; margin:0 !important; padding:0 !important; }
+  section, .book-sheet { break-inside:avoid; page-break-inside:avoid; box-shadow:none !important; max-width:none !important; }
+  table { width:100% !important; border-collapse:collapse !important; font-size:8pt !important; }
+  th { background:#002855 !important; color:#fff !important; }
+  th, td { padding:5px !important; border:1px solid #cbd5e1 !important; }
+  h1,h2,h3 { break-after:avoid; page-break-after:avoid; }
+  .activity-card { break-inside:avoid; page-break-inside:avoid; }
+  svg { max-width:100% !important; }
+}
+</style>
+<script id="v28PremiumExportPatch">
+(function(){
+  'use strict';
+  window.PMKU_VERSION='V28';
+  const NAVY='002855', GOLD='D4AF37', WHITE='FFFFFF', PALE='F4F7FB', INK='172033', GREEN='059669', AMBER='D97706';
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function activities(){const out=[];(window.terasData||[]).forEach((t,ti)=>{(t.sections||[]).forEach(sec=>{(sec.rows||[]).forEach(row=>{(row.activities||[]).forEach(a=>out.push({teras:ti+1,t,sec,row,a}));});});});return out;}
+  function status(a){const x=String(a?.achievement||'').toLowerCase();if(x.includes('selesai')||/100\s*%/.test(x))return'Selesai';if(x.includes('tindakan')||x.includes('jalan')||x.includes('laksana'))return'Sedang Berjalan';return'Perancangan';}
+  window.exportPDF=function(){
+    if(typeof showToast==='function')showToast('PDF Buku V28','Dialog cetak sedang dibuka. Pilih Destination: Save as PDF, Layout: Landscape dan Background graphics: On.');
+    document.documentElement.classList.add('v28-printing');
+    window.print();
+    setTimeout(()=>document.documentElement.classList.remove('v28-printing'),1000);
+  };
+  function bookHTML(){
+    const all=activities();
+    const sections=(window.terasData||[]).map((t,ti)=>{
+      const rows=[];(t.sections||[]).forEach(sec=>(sec.rows||[]).forEach(r=>(r.activities||[]).forEach(a=>rows.push(`<tr><td>${esc(r.initiative||'-')}</td><td>${esc(r.pic||'-')}</td><td>${esc(a.name||'-')}</td><td>${esc(a.kpi||'-')}</td><td>${esc(a.iltizam||'-')}</td><td>${esc(a.target||'-')}</td><td>${esc(a.date||'-')}</td><td>${esc(a.achievement||'Perancangan')}</td></tr>`))));
+      return `<h1>TERAS ${ti+1}: ${esc(t.title||'')}</h1><p class="objective">${esc((t.sections&&t.sections[0]&&t.sections[0].objTitle)||'')}</p><table><thead><tr><th>Inisiatif</th><th>PIC</th><th>Program / Aktiviti</th><th>KPI</th><th>Iltizam</th><th>Sasaran</th><th>Tarikh</th><th>Pencapaian</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="8">Tiada aktiviti direkodkan.</td></tr>'}</tbody></table>`;
+    }).join('');
+    const done=all.filter(x=>status(x.a)==='Selesai').length, ongoing=all.filter(x=>status(x.a)==='Sedang Berjalan').length;
+    return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:1.3cm}body{font-family:Aptos,Arial;color:#172033;font-size:9pt} .cover{background:#002855;color:white;padding:80px;text-align:center;page-break-after:always}.cover h1{color:#D4AF37;font-size:30pt;border:0}.cover h2{font-size:22pt}.gold{color:#D4AF37}.summary{display:table;width:100%;margin:16px 0}.card{display:table-cell;border:1px solid #cbd5e1;padding:14px;text-align:center}.card b{font-size:20pt;color:#002855}h1{color:#002855;font-size:18pt;border-bottom:3px solid #D4AF37;padding-bottom:6px;page-break-before:always}table{width:100%;border-collapse:collapse;margin:10px 0 18px}th{background:#002855;color:#fff;padding:6px;border:1px solid #002855;font-size:8pt}td{padding:6px;border:1px solid #cbd5e1;vertical-align:top;font-size:8pt}.objective{background:#fff7d6;border-left:5px solid #D4AF37;padding:10px}</style></head><body><div class="cover"><div class="gold">BUSINESS PLAN</div><h1>POLITEKNIK METrO KUANTAN</h1><h2>2027</h2><p>Buku Rujukan Strategik dan Takwim Pelaksanaan</p></div><h1>Ringkasan Eksekutif</h1><div class="summary"><div class="card"><b>${all.length}</b><br>Jumlah Aktiviti</div><div class="card"><b>${done}</b><br>Selesai</div><div class="card"><b>${ongoing}</b><br>Sedang Berjalan</div><div class="card"><b>${all.length-done-ongoing}</b><br>Perancangan</div></div>${sections}<h1>Pengesahan</h1><p>Dokumen Business Plan PMKu 2027 ini disediakan untuk pemantauan, pelaksanaan dan penilaian pencapaian institusi.</p></body></html>`;
+  }
+  window.exportDOCX=function(){
+    try{
+      if(!window.htmlDocx||!htmlDocx.asBlob)throw new Error('Pustaka Word belum selesai dimuatkan');
+      const blob=htmlDocx.asBlob(bookHTML(),{orientation:'landscape',margins:{top:720,right:720,bottom:720,left:720,header:360,footer:360,gutter:0}});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Business_Plan_PMKu_2027_V28_Buku.docx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+      if(typeof showToast==='function')showToast('DOCX Buku V28 Berjaya','Fail Word sebenar dengan cover, ringkasan dan jadual Teras telah dimuat turun.');
+    }catch(e){console.error(e);if(typeof showToast==='function')showToast('DOCX belum tersedia','Tunggu sambungan Internet/pustaka selesai dimuatkan, kemudian tekan DOCX semula.');}
+  };
+  window.exportPPTX=async function(){
+    try{
+      if(typeof PptxGenJS==='undefined')throw new Error('PptxGenJS belum dimuatkan');
+      const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.author='Politeknik METrO Kuantan';pptx.company='Politeknik METrO Kuantan';pptx.subject='Business Plan PMKu 2027';pptx.title='Business Plan PMKu 2027';pptx.lang='ms-MY';pptx.theme={headFontFace:'Aptos Display',bodyFontFace:'Aptos',lang:'ms-MY'};
+      const all=activities();
+      function base(slide,title,sub){slide.background={color:PALE};slide.addShape(pptx.ShapeType.rect,{x:0,y:0,w:13.333,h:.7,fill:{color:NAVY},line:{color:NAVY}});slide.addShape(pptx.ShapeType.rect,{x:0,y:.7,w:13.333,h:.06,fill:{color:GOLD},line:{color:GOLD}});slide.addText(title,{x:.55,y:.14,w:9.8,h:.3,fontFace:'Aptos Display',fontSize:18,bold:true,color:WHITE,margin:0});if(sub)slide.addText(sub,{x:10.1,y:.18,w:2.65,h:.22,fontSize:8,color:'DCE6F2',align:'right',margin:0});slide.addText('BUSINESS PLAN PMKu 2027',{x:.55,y:7.18,w:4,h:.15,fontSize:6,color:'64748B',margin:0});}
+      let s=pptx.addSlide();s.background={color:NAVY};s.addShape(pptx.ShapeType.rect,{x:0,y:0,w:13.333,h:.18,fill:{color:GOLD},line:{color:GOLD}});s.addText('BUSINESS PLAN',{x:1.2,y:1.45,w:10.9,h:.55,fontSize:30,bold:true,color:GOLD,align:'center',margin:0});s.addText('POLITEKNIK METrO KUANTAN',{x:1.2,y:2.27,w:10.9,h:.55,fontSize:27,bold:true,color:WHITE,align:'center',margin:0});s.addText('2027',{x:1.2,y:3.25,w:10.9,h:.85,fontSize:48,bold:true,color:WHITE,align:'center',margin:0});s.addShape(pptx.ShapeType.line,{x:3.2,y:4.45,w:6.9,h:0,line:{color:GOLD,width:2}});s.addText('Buku Rujukan Strategik dan Takwim Pelaksanaan',{x:2,y:4.72,w:9.3,h:.35,fontSize:15,color:'E2E8F0',align:'center',margin:0});
+      s=pptx.addSlide();base(s,'Ringkasan Eksekutif','Dashboard V28');const cards=[['Jumlah Aktiviti',all.length,NAVY],['Selesai',all.filter(x=>status(x.a)==='Selesai').length,GREEN],['Sedang Berjalan',all.filter(x=>status(x.a)==='Sedang Berjalan').length,'2563EB'],['Perancangan',all.filter(x=>status(x.a)==='Perancangan').length,AMBER]];cards.forEach((c,i)=>{const x=.55+i*3.15;s.addShape(pptx.ShapeType.roundRect,{x,y:1.15,w:2.8,h:1.25,rectRadius:.08,fill:{color:WHITE},line:{color:c[2],width:1.5}});s.addText(c[0],{x:x+.18,y:1.35,w:2.44,h:.22,fontSize:10,bold:true,color:'64748B',align:'center',margin:0});s.addText(String(c[1]),{x:x+.18,y:1.72,w:2.44,h:.48,fontSize:27,bold:true,color:c[2],align:'center',margin:0});});
+      const terasCounts=[1,2,3,4,5,6].map(n=>all.filter(x=>x.teras===n).length);s.addChart(pptx.ChartType.bar,[{name:'Aktiviti',labels:['Teras 1','Teras 2','Teras 3','Teras 4','Teras 5','Teras 6'],values:terasCounts}],{x:.75,y:2.85,w:6.1,h:3.65,catAxisLabelFontSize:10,valAxisLabelFontSize:9,showLegend:false,showTitle:true,title:'Taburan Aktiviti Mengikut Teras',chartColors:[NAVY],showValue:true,showCatName:false,showValAxisTitle:false,showCatAxisTitle:false,showBorder:false});s.addChart(pptx.ChartType.doughnut,[{name:'Status',labels:['Selesai','Sedang Berjalan','Perancangan'],values:[cards[1][1],cards[2][1],cards[3][1]]}],{x:7.35,y:2.85,w:5.1,h:3.65,showLegend:true,legendPos:'b',showTitle:true,title:'Pecahan Status Pelaksanaan',chartColors:[GREEN,'2563EB',AMBER],holeSize:62,showPercent:true,showValue:true,showBorder:false});
+      (window.terasData||[]).forEach((t,ti)=>{const rows=all.filter(x=>x.teras===ti+1);for(let start=0;start<Math.max(rows.length,1);start+=5){s=pptx.addSlide();base(s,`TERAS ${ti+1}: ${t.title||''}`,`${rows.length} aktiviti`);const chunk=rows.slice(start,start+5);if(!chunk.length){s.addText('Tiada aktiviti direkodkan.',{x:.75,y:2,w:11.8,h:.6,fontSize:20,color:'64748B',align:'center'});continue;}chunk.forEach((x,j)=>{const y=1+j*1.12;s.addShape(pptx.ShapeType.roundRect,{x:.55,y,w:12.2,h:.92,rectRadius:.05,fill:{color:WHITE},line:{color:'CBD5E1'}});s.addShape(pptx.ShapeType.rect,{x:.55,y,w:.09,h:.92,fill:{color:NAVY},line:{color:NAVY}});s.addText(x.a.name||'-',{x:.82,y:y+.1,w:5.2,h:.25,fontSize:12,bold:true,color:NAVY,margin:0,breakLine:false});s.addText(`${x.a.kpi||'-'}  |  ${x.a.iltizam||'-'}  |  ${x.row.pic||'-'}`,{x:.82,y:y+.44,w:5.4,h:.2,fontSize:8.5,color:'64748B',margin:0});s.addText(`Sasaran: ${x.a.target||'-'}\nTarikh: ${x.a.date||'-'}`,{x:6.35,y:y+.12,w:2.7,h:.5,fontSize:8.5,color:INK,margin:0});s.addText(x.a.achievement||'Dalam perancangan',{x:9.15,y:y+.17,w:3.25,h:.4,fontSize:9,bold:true,color:status(x.a)==='Selesai'?GREEN:(status(x.a)==='Sedang Berjalan'?'2563EB':AMBER),align:'right',margin:0});});}});
+      s=pptx.addSlide();base(s,'Pengesahan','Business Plan PMKu 2027');s.addText('Dokumen ini disediakan untuk pemantauan, pelaksanaan dan penilaian pencapaian institusi.',{x:1.2,y:1.5,w:10.9,h:.8,fontSize:22,bold:true,color:NAVY,align:'center',valign:'mid'});s.addShape(pptx.ShapeType.line,{x:2,y:4.7,w:3.6,h:0,line:{color:'64748B',width:1}});s.addShape(pptx.ShapeType.line,{x:7.7,y:4.7,w:3.6,h:0,line:{color:'64748B',width:1}});s.addText('Disediakan oleh',{x:2,y:4.85,w:3.6,h:.3,fontSize:11,color:'64748B',align:'center'});s.addText('Disahkan oleh',{x:7.7,y:4.85,w:3.6,h:.3,fontSize:11,color:'64748B',align:'center'});
+      await pptx.writeFile({fileName:'Business_Plan_PMKu_2027_V28_Premium.pptx'});if(typeof showToast==='function')showToast('PPTX Premium V28 Berjaya','Fail PowerPoint seimbang dengan ringkasan, carta, Teras dan aktiviti telah dimuat turun.');
+    }catch(e){console.error(e);if(typeof showToast==='function')showToast('Ralat Eksport PPTX','Pustaka belum tersedia atau pelayar menyekat muat turun. Muat semula halaman dan cuba lagi.');}
+  };
+})();
+</script>
+
 </body></html>
