@@ -6,7 +6,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>V26 · SAVE REPAIR · Business Plan Politeknik METrO Kuantan (PMKu) 2027</title>
+  <title>V27 · SINGLE SOURCE · Business Plan Politeknik METrO Kuantan (PMKu) 2027</title>
 
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4292,7 +4292,7 @@
         </div>
 
         <!-- Add / Edit Form -->
-        <div id="v25SingleInputStatus" class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900"><b>V26 SINGLE INPUT:</b> Teras, KPI dan PIC dikunci mengikut butang yang dipilih. Aktiviti disimpan dalam Teras dahulu, kemudian keseluruhan data buku dihantar ke Power Automate POST untuk disimpan dalam pangkalan data awan.</div>
+        <div id="v25SingleInputStatus" class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900"><b>V27 SINGLE SOURCE:</b> Teras, KPI dan PIC dikunci mengikut butang yang dipilih. Aktiviti disimpan dalam Teras dan dihantar sebagai rekod BP2027_Aktiviti melalui Power Automate. Dashboard dikemas kini daripada sumber aktiviti yang sama.</div>
         <form id="activityForm" onsubmit="return saveActivityItem(event)" class="bg-blue-50/50 p-5 rounded-xl border border-blue-200 space-y-4">
           <div id="v22LockedLocationNote" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800">LOKASI DIKUNCI: Aktiviti akan disimpan pada Teras/KPI yang dipilih.</div>
           <input type="hidden" id="editActivityIndex" value="-1">
@@ -5547,6 +5547,8 @@
             </div>
           
 
+
+
 </body>
           </html>
         `;
@@ -6755,7 +6757,9 @@
   table { width: 100%; border-collapse: collapse; margin-bottom: 12pt; }
   th { background: #002855; color: #ffffff; padding: 6pt; border: 1px solid #002855; text-align: left; }
   td { padding: 6pt; border: 1px solid #cbd5e1; vertical-align: top; }
-</style></head><body><div class="Section1">${clone.innerHTML}</div></body></html>`;
+</style></head><body><div class="Section1">${clone.innerHTML}</div>
+
+</body></html>`;
       const blob = new Blob(["﻿", htmlDoc], { type: "application/msword;charset=utf-8" });
       triggerSafeDownload(blob, fileName, "DOCX / Word");
     } catch (e) {
@@ -7145,6 +7149,92 @@ window.PMKU_V22=true;
    b.textContent=u.postUrl?'V26 SAVE + CLOUD SEDIA':'V26 SAVE LOCAL · POST BELUM DISET'; host.appendChild(b);
  }
  document.addEventListener('DOMContentLoaded',()=>setTimeout(init,350)); window.addEventListener('load',()=>setTimeout(init,450)); window.PMKU_V26=true;
+})();
+</script>
+
+
+<script id="v27SingleSourcePatch">
+(function(){
+  "use strict";
+  window.PMKU_VERSION = "V27";
+  const LIST_NAME = "BP2027_Aktiviti";
+
+  function text(id, value){ const el=document.getElementById(id); if(el) el.textContent=String(value); }
+  function normStatus(v){
+    const x=String(v||'').toLowerCase();
+    if(x.includes('selesai') || /100\s*%/.test(x)) return 'Selesai';
+    if(x.includes('tindakan')||x.includes('jalan')||x.includes('laksana')) return 'Sedang Berjalan';
+    return 'Perancangan';
+  }
+  function terasNumber(rowId){
+    for(let i=0;i<(window.terasData||[]).length;i++){
+      const t=window.terasData[i];
+      for(const sec of (t.sections||[])) for(const row of (sec.rows||[])) if(String(row.id)===String(rowId)) return i+1;
+    }
+    return 1;
+  }
+  function contextFor(rowId){
+    for(let i=0;i<(window.terasData||[]).length;i++){
+      const t=window.terasData[i];
+      for(const sec of (t.sections||[])) for(const row of (sec.rows||[])) if(String(row.id)===String(rowId)) return {t,sec,row,teras:i+1};
+    }
+    return null;
+  }
+  function allActivities(){
+    const a=[];
+    (window.terasData||[]).forEach((t,ti)=>(t.sections||[]).forEach(sec=>(sec.rows||[]).forEach(row=>(row.activities||[]).forEach(act=>a.push({t,ti,sec,row,act,status:normStatus(act.achievement)})))));
+    return a;
+  }
+  function refreshV27Dashboard(){
+    const all=allActivities();
+    const counts={Selesai:0,'Sedang Berjalan':0,Perancangan:0}; all.forEach(x=>counts[x.status]++);
+    text('statTotalAct',all.length); text('statDoneAct',counts.Selesai); text('statOngoingAct',counts['Sedang Berjalan']); text('statPlanAct',counts.Perancangan);
+    const avg=all.length?Math.round(all.reduce((n,x)=>n+(typeof inferStatusAndPct==='function'?inferStatusAndPct(x.act.achievement).pct:0),0)/all.length):0;
+    text('statAvgProgress',avg+'%');
+    const tbody=document.getElementById('dashActivityTableBody');
+    if(tbody){
+      const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      tbody.innerHTML=all.slice().reverse().map(x=>`<tr><td>TERAS ${x.ti+1}</td><td>${esc(x.act.kpi||'-')}</td><td class="font-semibold">${esc(x.act.name||'-')}</td><td>${esc(x.row.pic||'-')}</td><td>${esc(x.act.date||'-')}</td><td>${esc(x.status)}</td><td class="no-print text-center">Dalam Teras</td></tr>`).join('');
+    }
+  }
+  window.refreshV27Dashboard=refreshV27Dashboard;
+
+  window.sendV27ActivityToList = async function(itemObj,rowId,isEdit){
+    const ctx=contextFor(rowId); if(!ctx) throw new Error('Lokasi Teras/KPI tidak ditemui');
+    const urls=typeof getActiveCloudUrls==='function'?getActiveCloudUrls():{postUrl:''};
+    if(!urls.postUrl) throw new Error('URL POST Power Automate belum ditetapkan');
+    const masterJson=JSON.stringify(window.terasData||[]);
+    const payload={
+      StateID:'PMKU_BP_2027_MASTER', LastUpdated:new Date().toISOString(), TotalAktiviti:allActivities().length,
+      JSON_Part1:masterJson.slice(0,30000), JSON_Part2:masterJson.slice(30000,60000), JSON_Part3:masterJson.slice(60000,90000),
+      Operation:isEdit?'UPDATE_ACTIVITY':'CREATE_ACTIVITY', ListName:LIST_NAME,
+      Title:itemObj.name, NamaProgram:itemObj.name, Teras:'Teras '+ctx.teras,
+      KPI:itemObj.kpi, Status:normStatus(itemObj.achievement)==='Sedang Berjalan'?'Dalam Tindakan':(normStatus(itemObj.achievement)==='Selesai'?'Selesai':'Belum Mula'),
+      Sasaran:itemObj.target, Pencapaian:itemObj.achievement||'', Iltizam:itemObj.iltizam,
+      ObjektifStrategik:ctx.sec.objTitle||'', KPIID:String(itemObj.kpi||'').match(/\d+/)?.[0]||'', PIC_Unit:ctx.row.pic||'',
+      TarikhTeks:itemObj.date||'', RowID:String(rowId), LastUpdated:new Date().toISOString()
+    };
+    await fetch(urls.postUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload)});
+    return true;
+  };
+
+  const originalSave=window.saveActivityItem;
+  if(typeof originalSave==='function'){
+    window.saveActivityItem=async function(event){
+      if(event&&event.preventDefault) event.preventDefault();
+      const rowId=window.currentEditingRowId ?? (typeof currentEditingRowId!=='undefined'?currentEditingRowId:null);
+      const idx=Number(document.getElementById('editActivityIndex')?.value||-1);
+      const item={name:document.getElementById('actName')?.value.trim(),kpi:document.getElementById('actKPI')?.value.trim(),iltizam:document.getElementById('actIltizam')?.value.trim(),target:document.getElementById('actTarget')?.value.trim(),date:document.getElementById('actDate')?.value.trim(),achievement:document.getElementById('actAchievement')?.value.trim()};
+      const result=await originalSave.call(this,event&&event.stopPropagation?event:{preventDefault(){},stopPropagation(){}});
+      refreshV27Dashboard();
+      try{ await window.sendV27ActivityToList(item,rowId,idx>=0); if(typeof showToast==='function') showToast('V27: Dihantar ke '+LIST_NAME,'Aktiviti disimpan dalam Teras dan permintaan Create Item telah dihantar ke Power Automate.'); }
+      catch(err){ if(typeof showToast==='function') showToast('Aktiviti Selamat Dalam Teras','List belum dikemas kini: '+err.message); }
+      return result;
+    };
+  }
+  const originalRefresh=window.refreshDashboard;
+  window.refreshDashboard=function(){ if(typeof originalRefresh==='function') try{originalRefresh();}catch(e){} refreshV27Dashboard(); };
+  window.addEventListener('DOMContentLoaded',()=>setTimeout(refreshV27Dashboard,800));
 })();
 </script>
 </body></html>
