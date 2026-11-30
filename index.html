@@ -5265,7 +5265,10 @@
         return false;
       }
       if (!form.reportValidity()) return false;
-      return saveActivityItem({ preventDefault: function() {} });
+      return saveActivityItem({
+  preventDefault: function () {},
+  stopPropagation: function () {}
+});
     }
 
     async function saveActivityItem(event) {
