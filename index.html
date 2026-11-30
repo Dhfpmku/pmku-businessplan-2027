@@ -6,7 +6,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>V30 · BOOK PUBLISHING · Business Plan Politeknik METrO Kuantan (PMKu) 2027</title>
+  <title>V31 · BOOK PUBLISHING · Business Plan Politeknik METrO Kuantan (PMKu) 2027</title>
 
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7258,7 +7258,7 @@ window.PMKU_V22=true;
 <script id="v28PremiumExportPatch">
 (function(){
   'use strict';
-  window.PMKU_VERSION='V30';
+  window.PMKU_VERSION='V31';
   const NAVY='002855', GOLD='D4AF37', WHITE='FFFFFF', PALE='F4F7FB', INK='172033', GREEN='059669', AMBER='D97706';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function activities(){const out=[];(window.terasData||[]).forEach((t,ti)=>{(t.sections||[]).forEach(sec=>{(sec.rows||[]).forEach(row=>{(row.activities||[]).forEach(a=>out.push({teras:ti+1,t,sec,row,a}));});});});return out;}
@@ -7389,6 +7389,81 @@ window.PMKU_V22=true;
       if(typeof window.refreshDashboard==='function') window.refreshDashboard();
     },800);
   });
+})();
+</script>
+
+
+<!-- V31 PATCH: Microsoft List as canonical source for Dashboard + Senarai Bersepadu -->
+<style id="v31CanonicalCSS">
+#v30SyncBar{display:none!important}
+#v31SyncBar{position:sticky;top:0;z-index:99999;background:#fff8d8;border-bottom:1px solid #e5c54f;padding:7px 12px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font:700 12px/1.2 Arial,sans-serif;color:#002855}
+#v31SyncBar button,#v31SyncBar a{border:0;border-radius:7px;padding:7px 11px;color:#fff;background:#002855;text-decoration:none;cursor:pointer;font-weight:800}
+#v31SyncBar .refresh{background:#059669}.v31-sync-state{font-weight:700;color:#475569}.v31-error{color:#b91c1c}.v31-ok{color:#047857}
+#v31DetailCount{display:inline-flex;margin-left:8px;padding:2px 8px;border-radius:999px;background:#dbeafe;color:#1d4ed8;font-size:11px;font-weight:800}
+</style>
+<script id="v31CanonicalSharePointSync">
+(function(){
+'use strict';
+const FORM_URL='https://pmku-my.sharepoint.com/personal/dhf_staff_pmku_edu_my/_layouts/15/listforms.aspx?cid=OTg3YTU2ZTgtMjc3Yy00ZTMxLWJiYmYtOTQ3Y2I0OGQ0NGUw&nav=N2RlOGY1MDctZTQ5OC00NzY3LThmNjktZDk1NjZlMzQ0MDIx';
+const SITE_URL='https://pmku-my.sharepoint.com/personal/dhf_staff_pmku_edu_my';
+const LIST_TITLE='BP2027_Aktiviti';
+const LIST_URL=SITE_URL+'/Lists/'+LIST_TITLE+'/AllItems.aspx';
+let canonical=[];
+let loading=false;
+const text=v=>String(v==null?'':(typeof v==='object'?(v.Value||v.Title||v.Label||''):v)).trim();
+const esc=v=>text(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function pick(o,names){for(const n of names){if(o&&o[n]!==undefined&&o[n]!==null&&text(o[n])!=='')return text(o[n]);}return ''}
+function status(v){const x=text(v).toLowerCase();if(x.includes('selesai')||x.includes('100%'))return 'Selesai';if(x.includes('tindakan')||x.includes('jalan')||x.includes('laksana')||x.includes('proses'))return 'Sedang Berjalan';return 'Perancangan'}
+function normalizeItem(x,i){
+ const title=pick(x,['NamaProgram','Nama_x0020_Program','Program','Aktiviti','Title','name']);
+ const rawStatus=pick(x,['Status','Status0','StatusValue','Pencapaian','achievement']);
+ return {id:pick(x,['ID','Id','id'])||String(i+1),name:title||'(Tanpa nama program)',teras:pick(x,['Teras','Teras0','Teras1','teras']),kpi:pick(x,['KPI','Kpi','kpi']),pic:pick(x,['PIC_Unit','PIC_x0020_Unit','PIC','pic']),date:pick(x,['TarikhTeks','Tarikh','TarikhMula','Tarikh_x0020_Mula','date']),target:pick(x,['Sasaran','Target','target']),iltizam:pick(x,['Iltizam','ILTIZAM','Iltizam0','iltizam']),achievement:pick(x,['Pencapaian','PencapaianSemasa','Catatan','achievement']),status:status(rawStatus),modified:pick(x,['Modified','LastUpdated','modified'])};
+}
+function fromTeras(data){const out=[];(data||[]).forEach((t,ti)=>(t.sections||[]).forEach(sec=>(sec.rows||[]).forEach(row=>(row.activities||[]).forEach((a,ai)=>out.push(normalizeItem({ID:(row.id||ti)+'-'+ai,NamaProgram:a.name,Teras:t.code||('TERAS '+(ti+1)),KPI:a.kpi,PIC_Unit:row.pic,TarikhTeks:a.date,Sasaran:a.target,Iltizam:a.iltizam,Pencapaian:a.achievement,Status:a.status||a.achievement},out.length))))));return out}
+function extract(payload){
+ let p=payload;
+ if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){return []}}
+ const master=(p&&p.value&&Array.isArray(p.value)&&p.value[0])?p.value[0]:p;
+ if(master&&typeof master.JSON_Part1==='string'){
+   try{const chunks=Array.isArray(master.JSON_Chunks)?master.JSON_Chunks.join(''):(master.JSON_Part1||'')+(master.JSON_Part2||'')+(master.JSON_Part3||'');return fromTeras(JSON.parse(chunks))}catch(e){console.warn('V31 master JSON invalid',e)}
+ }
+ let rows=Array.isArray(p)?p:(Array.isArray(p?.value)?p.value:(Array.isArray(p?.items)?p.items:(Array.isArray(p?.records)?p.records:(Array.isArray(p?.body?.value)?p.body.value:[]))));
+ return rows.map(normalizeItem).filter(x=>x.name);
+}
+function setState(msg,ok){const e=document.getElementById('v31State');if(e){e.textContent=msg;e.className='v31-sync-state '+(ok?'v31-ok':'v31-error')}const old=document.getElementById('spConnectionStatus');if(old)old.textContent=msg}
+function filtered(){const ft=(document.getElementById('dashFilterTeras')?.value||'ALL').toLowerCase();const fs=document.getElementById('dashFilterStatus')?.value||'ALL';const q=(document.getElementById('dashSearchPIC')?.value||'').toLowerCase();return canonical.filter(a=>{const hay=[a.name,a.teras,a.kpi,a.pic,a.date,a.target,a.iltizam,a.achievement,a.status].join(' ').toLowerCase();const tm=ft==='all'||a.teras.toLowerCase().includes(ft.replace(/^t(?=\d)/,'teras '))||a.teras.toLowerCase()===ft;return tm&&(fs==='ALL'||a.status===fs)&&(!q||hay.includes(q))})}
+function render(){
+ if(!canonical.length)return;
+ const counts={'Selesai':0,'Sedang Berjalan':0,'Perancangan':0};canonical.forEach(a=>counts[a.status]=(counts[a.status]||0)+1);
+ const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v)};
+ set('statTotalAct',canonical.length);set('statDoneAct',counts.Selesai);set('statOngoingAct',counts['Sedang Berjalan']);set('statPlanAct',counts.Perancangan);
+ const rows=filtered(),tbody=document.getElementById('dashActivityTableBody');
+ if(tbody)tbody.innerHTML=rows.map(a=>`<tr><td>${esc(a.teras||'-')}</td><td>${esc(a.kpi||'-')}</td><td class="font-semibold">${esc(a.name)}</td><td>${esc(a.pic||'-')}</td><td>${esc(a.date||'-')}</td><td>${esc(a.status)}</td><td class="no-print text-center"><a href="${LIST_URL}${a.id?'?ID='+encodeURIComponent(a.id):''}" target="_blank" rel="noopener noreferrer" style="font-weight:800;color:#1d4ed8">SharePoint</a></td></tr>`).join('')||'<tr><td colspan="7" style="padding:16px;text-align:center">Tiada rekod untuk tapisan ini.</td></tr>';
+ let badge=document.getElementById('v31DetailCount');const h=document.querySelector('#dashActivityTableBody')?.closest('div')?.parentElement?.querySelector('h3');if(!badge&&h){badge=document.createElement('span');badge.id='v31DetailCount';h.appendChild(badge)}if(badge)badge.textContent=rows.length+' / '+canonical.length+' program';
+ window.spLiveItems=canonical;
+}
+async function fetchJSON(url,options){const sep=url.includes('?')?'&':'?';const r=await fetch(url+sep+'_t='+Date.now(),options||{cache:'no-store'});const body=await r.text();if(!r.ok)throw new Error('HTTP '+r.status);return JSON.parse(body)}
+async function sync(force){if(loading)return false;loading=true;setState('Menyegerakkan data SharePoint...',true);try{
+ let rows=[],source='';
+ if(/\.sharepoint\.com$/i.test(location.hostname||'')){
+   const ep=SITE_URL+"/_api/web/lists/getbytitle('"+LIST_TITLE+"')/items?$top=5000&$orderby=Modified desc";
+   rows=extract(await fetchJSON(ep,{headers:{Accept:'application/json;odata=nometadata'},credentials:'include',cache:'no-store'}));source='Microsoft List';
+ }else{
+   const urls=typeof getActiveCloudUrls==='function'?getActiveCloudUrls():{getUrl:''};
+   if(urls.getUrl){rows=extract(await fetchJSON(urls.getUrl));source='Power Automate GET / SharePoint'}
+   if(!rows.length){try{rows=extract(await fetchJSON('./data.json'));source='data.json'}catch(e){}}
+ }
+ if(!rows.length)throw new Error('Tiada rekod diterima. Tetapkan URL GET Power Automate yang membaca senarai '+LIST_TITLE+'.');
+ canonical=rows;window.__V31_CANONICAL=canonical;render();setState('LIVE '+source+' · '+canonical.length+' program · '+new Date().toLocaleTimeString('ms-MY'),true);return true;
+ }catch(e){console.warn('V31 sync',e);setState('Belum tersambung: '+e.message,false);if(force&&typeof openCloudConfigModal==='function')openCloudConfigModal();return false}finally{loading=false}}
+function install(){
+ document.getElementById('v31SyncBar')?.remove();const b=document.createElement('div');b.id='v31SyncBar';b.innerHTML='<span>V31 · Sumber tunggal: SharePoint List</span><a href="'+FORM_URL+'" target="_blank" rel="noopener noreferrer">✍ Isi / Kemaskini Aktiviti</a><button class="refresh" id="v31Refresh">↻ Segarkan Dashboard</button><a href="'+LIST_URL+'" target="_blank" rel="noopener noreferrer">▦ Buka Senarai</a><button id="v31Config">⚙ Sambungan</button><span id="v31State" class="v31-sync-state">Belum disegerakkan</span>';document.body.prepend(b);
+ document.getElementById('v31Refresh').onclick=()=>sync(false);document.getElementById('v31Config').onclick=()=>{if(typeof openCloudConfigModal==='function')openCloudConfigModal();else sync(true)};
+ ['dashFilterTeras','dashFilterStatus','dashSearchPIC'].forEach(id=>document.getElementById(id)?.addEventListener(id==='dashSearchPIC'?'input':'change',render));
+ const old=window.refreshDashboard;window.refreshDashboard=function(){if(typeof old==='function')try{old.apply(this,arguments)}catch(e){}render()};
+ sync(false);setInterval(()=>sync(false),60000);
+}
+document.addEventListener('DOMContentLoaded',()=>setTimeout(install,300));window.addEventListener('focus',()=>setTimeout(()=>sync(false),500));window.loadMicrosoftListActivities=sync;window.renderV31Canonical=render;
 })();
 </script>
 </body></html>
